@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>求職精讀導讀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study guide, calm and exact, a reader preparing for an interview
+   IDEA a metro map: three lines (three notebooks), each station is one reading segment
+   PICTURE the route map up top, then one "how much the score was inflated" dumbbell chart of every leak experiment
+   COLOUR white ground, black ink, line red #e6261f, line blue #0a5cff, line green #00a05a, amber #ffb400 marks the leaked score
+   TYPE Figtree 800 + Noto Sans TC
+   LAYOUT laptop: title band, route map full width, finding chart; each station a band with text left and its own graphic right. phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);--rule:light-dark(#e3e6ea,#262c36);--soft:light-dark(#f4f6f8,#161b23);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--green:light-dark(#00a05a,#21c47c);--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Figtree,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:900}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance;font-weight:900}
+h3{font-size:18px;margin:22px 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:var(--mute);max-width:66ch}
+.mute{color:var(--mute)}
+small,.small{font-size:13px}
+a{color:inherit}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+.nav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;border:2px solid var(--c);white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:var(--c);color:#fff;outline:none}
+.map{display:grid;gap:18px;margin-top:26px}
+.line{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;align-items:center}
+.lname{font-weight:800;font-size:15px;line-height:1.3}
+.lname span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.track{position:relative;display:flex;justify-content:space-between;gap:8px;padding:0 4px}
+.track::before{content:"";position:absolute;left:14px;right:14px;top:13px;height:8px;border-radius:4px;background:var(--c)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;flex:1 1 0;min-height:44px}
+.st i{width:34px;height:34px;border-radius:50%;background:var(--bg);border:6px solid var(--c);display:block;transition:transform .15s}
+.st:hover i,.st:focus-visible i{transform:scale(1.15)}
+.st:focus-visible{outline:none}
+.st b{font-size:14px;margin-top:6px;line-height:1.3}
+.st em{font-style:normal;font-size:13px;color:var(--mute);line-height:1.35}
+.jd{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin-top:22px}
+.jd div{border-left:4px solid var(--c);padding:6px 12px;background:var(--soft);font-size:14px}
+.jd b{display:block}
+.chart{margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.row .lab{font-size:14px;line-height:1.35}
+.row .lab span{display:block;font-size:13px;color:var(--mute)}
+.bar{position:relative;height:30px}
+.bar::before{content:"";position:absolute;left:0;right:0;top:14px;height:2px;background:var(--rule)}
+.seg{position:absolute;top:12px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--amber) 55%,transparent)}
+.dot{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:3px solid var(--bg)}
+.dot.l{background:var(--amber);box-shadow:0 0 0 2px #111418}
+.dot.h{background:var(--c,var(--ink))}
+.ref{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--mute)}
+.val{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val b{color:#b07a00}
+:root[data-theme=dark] .val b{color:var(--amber)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .val b{color:var(--amber)}}
+.axis{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;font-size:13px;color:var(--mute)}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:6px 0}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.stn{border-top:8px solid var(--c)}
+.stn .tag{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:8px}
+.stn .tag i{width:22px;height:22px;border-radius:50%;border:5px solid var(--c);display:inline-block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:14px}
+.panel{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.panel h3{margin-top:0}
+ul.pts{padding-left:1.2em;margin:0 0 12px}
+ul.pts li{margin-bottom:6px}
+.file{font-size:14px;margin:4px 0 14px;color:var(--mute)}
+.file code{font-size:13px;background:var(--soft);padding:2px 6px;border-radius:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hb .t{height:18px;background:var(--rule);border-radius:3px;overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--c)}
+.hb .t i.lk{background:var(--amber)}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.folds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:4px 0 10px}
+.folds i{height:16px;border-radius:2px;background:var(--rule)}
+.folds i.v{background:var(--amber)}
+.folds i.t{background:var(--c)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;font-size:14px}
+.flow div{border:2px solid var(--c);border-radius:8px;padding:8px 10px;background:var(--bg);flex:1 1 9em}
+.flow div b{display:block}
+.flow .arr{border:0;flex:0 0 auto;align-self:center;padding:0;font-weight:800;color:var(--c);background:none}
+.wf{font-size:14px}
+.wf .r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0}
+.wf .t{position:relative;height:20px}
+.wf .t i{position:absolute;top:0;bottom:0;border-radius:3px}
+.wf .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details{border:1px solid var(--rule);border-radius:8px;margin:8px 0;background:var(--bg)}
+summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:44px;list-style-position:inside}
+summary:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+details>div{padding:0 16px 14px;font-size:15px}
+.q{margin-top:22px}
+.q h3{display:flex;gap:8px;align-items:center}
+.warn{border-left:4px solid var(--amber);padding:8px 12px;background:var(--soft);font-size:14px;margin:12px 0}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:600px){.row,.axis{grid-template-columns:minmax(0,1fr) 6.5em}.row .lab{grid-column:1/-1}.axis div:first-child{display:none}.st b{font-size:13px}.st em{display:none}.hb{grid-template-columns:minmax(0,1fr) 4.5em}.hb span:first-child{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.wf .r{grid-template-columns:minmax(0,1fr) 4.5em}.wf .r span:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.st i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:20px">
+<div class="wrap">
+<h1>一晚三條線：<br>為「AI 數據工程師」職缺精讀的資料導讀</h1>
+<p class="lead">職缺的必要條件寫著「feature engineering(特徵工程)」、「能清楚說明模型背後的判斷邏輯」、「資料品質監控」。資料夾裡剛好有三本筆記本在講這些。下面把它們畫成三條路線：每一站是一段，點一站就跳到那一段。每段讀 30 到 50 分鐘。</p>
+
+<div class="map" aria-label="閱讀路線圖">
+  <div class="line" style="--c:var(--red)">
+    <div class="lname">紅線：資料洩漏<span>04c/01 特徵工程與資料洩漏</span></div>
+    <div class="track">
+      <a class="st" href="#a1"><i></i><b>上 · 三種洩漏</b><em>第 1–4 節</em></a>
+      <a class="st" href="#a2"><i></i><b>中 · 切分與 Pipeline</b><em>第 5–8 節</em></a>
+      <a class="st" href="#a3"><i></i><b>下 · 特徵工程</b><em>第 9–10 節</em></a>
+    </div>
+  </div>
+  <div class="line" style="--c:var(--blue)">
+    <div class="lname">藍線：可解釋性<span>04c/02 SHAP</span></div>
+    <div class="track">
+      <a class="st" href="#b1"><i></i><b>上 · 重要性與 SHAP</b><em>第 1–3 節</em></a>
+      <a class="st" href="#b2"><i></i><b>中 · 讀圖與抓洩漏</b><em>第 4–7 節</em></a>
+      <a class="st" href="#b3"><i></i><b>下 · 限制與其他工具</b><em>第 8–9 節</em></a>
+    </div>
+  </div>
+  <div class="line" style="--c:var(--green)">
+    <div class="lname">綠線：上線監控<span>04d/02 第 5–6 節</span></div>
+    <div class="track">
+      <a class="st" href="#c1"><i></i><b>漂移監控</b><em>第 5 節</em></a>
+      <a class="st" href="#c2"><i></i><b>Feature store</b><em>第 6 節</em></a>
+    </div>
+  </div>
+</div>
+
+<div class="jd">
+  <div style="--c:var(--red)"><b>「SQL 與 Python 做資料撈取、清理、特徵工程」</b>紅線三站</div>
+  <div style="--c:var(--blue)"><b>「高可解釋性模型，能說明判斷邏輯」</b>藍線三站</div>
+  <div style="--c:var(--green)"><b>「自動化數據驗證與品質監控」</b>綠線兩站</div>
+  <div style="--c:var(--mute)"><b>「熟練撰寫 SQL」</b>這三本都沒教 SQL 語法，要另外補</div>
+</div>
+</div>
+</header>
+
+<nav class="nav" aria-label="段落">
+  <a href="#overview" style="--c:var(--ink)">總覽</a>
+  <a href="#a1" style="--c:var(--red)">紅・上</a>
+  <a href="#a2" style="--c:var(--red)">紅・中</a>
+  <a href="#a3" style="--c:var(--red)">紅・下</a>
+  <a href="#b1" style="--c:var(--blue)">藍・上</a>
+  <a href="#b2" style="--c:var(--blue)">藍・中</a>
+  <a href="#b3" style="--c:var(--blue)">藍・下</a>
+  <a href="#c1" style="--c:var(--green)">綠・漂移</a>
+  <a href="#c2" style="--c:var(--green)">綠・Feature store</a>
+</nav>
+
+<section class="band" id="overview">
+<div class="wrap">
+<h2>同一份資料、同一個模型，洩漏版的分數最多被灌了 38 個百分點</h2>
+<p>這頁最重要的一張圖。每一列都是筆記本裡真的跑過的實驗：黃點是「做錯」時看到的分數，彩色點是「做對」時的分數。兩點之間的黃色區段，就是被灌水的部分，上線之後會消失。</p>
+<div class="key"><span style="--k:var(--amber)">洩漏版（離線看到的）</span><span style="--k:var(--red)">正確版（上線的真實水準）</span><span style="--k:transparent;border-left:2px dashed var(--mute);padding-left:6px">0.5＝亂猜</span></div>
+<div class="chart" id="hero"></div>
+<p class="small mute" style="margin-top:10px">另外一個實驗的尺度不同，所以沒畫進圖：隨機漫步用隨機 KFold 切分，R² 是 0.999；依時間切分是 −1.110，比一律猜平均（R² = 0）還差。</p>
+</div>
+</section>
+
+<!-- ============ 紅線 上 ============ -->
+<section class="band stn" id="a1" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 1 站 · 04c/01 第 1–4 節 · 約 40 分鐘</div>
+<h2>洩漏就是用了「上線那一刻拿不到」的資訊</h2>
+<div class="two">
+<div>
+<p><b>判斷用的一個問題：</b>對每個欄位、每個前處理步驟都問：「在要做預測的那一刻，我真的拿得到這個資訊嗎？」</p>
+<h3>第 2 節：前處理洩漏，嚴重程度差很多</h3>
+<p>100 筆資料、1 萬個<b>純雜訊</b>特徵，標籤也是隨機的。先用全部資料挑出最相關的 20 個特徵再做交叉驗證，準確率是 <b>0.870</b>；把挑特徵放進 Pipeline(管線)、每折重新挑，就回到 <b>0.490</b>。等於拿答案來選題目。</p>
+<p>對照組：信用卡資料「切分前標準化」，AUC 0.70762 對 0.70764，幾乎沒差。<b>你事前不知道會是哪一種</b>，所以規則只有一條：會從資料「學」東西的步驟，只能在訓練資料上 <code>fit</code>。</p>
+<h3>第 3 節：target leakage(目標洩漏)</h3>
+<p>「催收電話次數」是違約<b>之後</b>才累積的。把它當特徵，AUC 從 0.7762 跳到 0.9644。測試集也是同一份歷史資料切出來的，所以也抓不到，要到上線才會出事。</p>
+<h3>第 4 節：target encoding(目標編碼) 要 out-of-fold(折外)</h3>
+<p>把類別換成「這個類別的平均違約率」。用整份資料算的話，每一筆的編碼都含有自己的答案。完全隨機的分行代碼，天真版的訓練集 AUC 是 0.736，到測試集掉回 0.489；折外版兩邊都在 0.5 附近。</p>
+</div>
+<div>
+<div class="panel">
+<h3>同一個洩漏欄位，兩種重要性給的排名差很多</h3>
+<p class="small mute">LightGBM 的「催收電話次數」這一欄</p>
+<div class="hb"><span>split(分裂次數)，LightGBM 預設</span><div class="t"><i style="width:12.5%"></i></div><span class="v">第 8 名</span></div>
+<div class="hb"><span>gain(增益)</span><div class="t"><i class="lk" style="width:100%"></i></div><span class="v">第 1 名</span></div>
+<p class="small" style="margin-top:10px">它只有 0、1、2… 幾種值，切一兩刀就夠用，所以分裂次數少。但光它一欄就佔了全部增益的 <b>76%</b>。<b>只看預設的重要性，可能完全看不出洩漏。</b></p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>六種洩漏</h3>
+<div class="scroll"><table>
+<thead><tr><th>類型</th><th>典型例子</th><th>在哪一站</th></tr></thead>
+<tbody>
+<tr><td>前處理</td><td>切分前補值、標準化、選特徵</td><td>這站</td></tr>
+<tr><td>目標</td><td>事後才有的欄位</td><td>這站</td></tr>
+<tr><td>編碼</td><td>target encoding 沒有折外</td><td>這站</td></tr>
+<tr><td>時間</td><td>時間序列隨機切分</td><td>下一站</td></tr>
+<tr><td>群組</td><td>同一人同時在訓練和驗證</td><td>下一站</td></tr>
+<tr><td>評估</td><td>用測試集挑模型</td><td>下一站</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div>
+<div class="warn">⚠️ 教材第 4 節有一個容易出錯的細節（教材寫的是對的）：<code>TargetEncoder</code> 先 <code>fit</code> 再 <code>transform</code>，和直接 <code>fit_transform</code> 的結果<b>不一樣</b>，前者沒有做折外。放進 Pipeline 裡是安全的。</div>
+<div class="q" id="qa1"></div>
+</div>
+</section>
+
+<!-- ============ 紅線 中 ============ -->
+<section class="band stn" id="a2" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 2 站 · 04c/01 第 5–8 節 · 約 40 分鐘</div>
+<h2>資料有結構時，切法要跟著改；測試集只能用一次</h2>
+<div class="two">
+<div>
+<h3>第 5 節：時間洩漏</h3>
+<p>只用「第幾天」當特徵預測隨機漫步，這個特徵本來沒有預測能力。隨機切分的 R² 卻是 0.999，因為驗證集的第 500 天，訓練集裡幾乎都有第 499 和 501 天，模型只要抄鄰居（內插）。依時間切分是 −1.110，這才是真面目。</p>
+<h3>第 6 節：群組洩漏</h3>
+<p>200 位病人、每人 10 筆，標籤是隨機給的。隨機切分準確率 0.985，因為模型學會「認人」；用 <code>GroupKFold</code> 讓同一人只出現在一邊，就回到 0.539。生技公司的資料常常是「同一位病人多筆紀錄」，面試很適合舉這個例子。</p>
+<h3>第 7 節：評估洩漏＝selection bias(選擇偏差)</h3>
+<p>60 組參數，挑 200 筆測試集上最高的那組：測試集 0.900，到 1 萬筆新資料只剩 0.854。挑到的不是最好的，是<b>運氣最好的</b>。調參用交叉驗證，測試集最後只看一次。這題就是你第 1 堂答不出來的那題。</p>
+<h3>第 8 節：Pipeline 加 ColumnTransformer</h3>
+<p>把所有會學東西的步驟和模型綁成一個物件，交叉驗證時每折自動「只在訓練折 fit」，從結構上杜絕前處理洩漏。存檔時整條一起存，上線也不會漏掉標準化。5 折平均 AUC 0.7272，最後測試集 0.71，兩者接近，代表評估沒有被灌水。</p>
+</div>
+<div>
+<div class="panel">
+<h3>四種切分，橘色是驗證、彩色是訓練</h3>
+<div id="folds"></div>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>第 8 節的 Pipeline 長這樣</h3>
+<div class="flow">
+<div><b>原始資料</b>23 個欄位</div><span class="arr">→</span>
+<div><b>數值欄（20 個）</b>中位數補值 → 標準化</div>
+<div><b>類別欄（3 個）</b>SEX、EDUCATION、MARRIAGE → one-hot(獨熱編碼)</div><span class="arr">→</span>
+<div><b>模型</b>邏輯迴歸</div>
+</div>
+<p class="small" style="margin-top:10px">中間兩格就是 ColumnTransformer(欄位轉換器)：不同欄位各走各的前處理，最後併在一起。整條叫 Pipeline。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qa2"></div>
+</div>
+</section>
+
+<!-- ============ 紅線 下 ============ -->
+<section class="band stn" id="a3" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 3 站 · 04c/01 第 9–10 節 · 約 50 分鐘</div>
+<h2>領域特徵對線性模型幫最多；缺失本身可能就是資訊</h2>
+<div class="two">
+<div>
+<h3>9.1 缺失值</h3>
+<p>模擬「違約的人比較常沒填最近一期繳款金額」。只補中位數，AUC 0.7292；加一欄 missing indicator(缺失指標)，升到 0.7798。補值會把「沒填」和「填了中位數」變成同一件事。前提是上線時也一樣知道這格是不是缺的。</p>
+<h3>9.2–9.3 編碼與轉換</h3>
+<ul class="pts">
+<li>one-hot：類別少、沒有順序。ordinal(序數編碼)：有順序，例如學歷。target：高基數，一定要折外加平滑。</li>
+<li>標準化、log 轉換、分箱主要是給線性模型、SVM、KNN、神經網路用的。<b>樹模型不需要</b>，因為它只看大小順序。</li>
+</ul>
+<h3>9.4 領域特徵</h3>
+<p>把業務直覺變成欄位：額度使用率、繳款比例、最大延遲月數、遲繳月數。邏輯迴歸從 0.7261 升到 0.7617；LightGBM 只從 0.7798 到 0.7806。線性模型自己算不出「比例」和「最大值」這種組合。</p>
+<h3>9.5 特徵選擇三類</h3>
+<p>加 20 個雜訊欄位後，filter(過濾法)、wrapper(包裝法，例如 RFE)、embedded(嵌入法，例如 L1) 都沒選到雜訊，AUC 也都在 0.724–0.725。資料多的時候，選特徵是為了<b>簡化</b>，不是為了分數。filter 會選進六個高度相關的還款狀態欄位，因為它一次只看一欄。L1 選進了性別：要不要用是法遵的決定，不是演算法的決定。</p>
+<h3>9.6 時間序列特徵</h3>
+<p>lag(落後值)、移動平均（<b>先 <code>shift(1)</code> 再 rolling</b>）、星期幾做 one-hot、日期用 sin、cos 做週期編碼。</p>
+</div>
+<div>
+<div class="panel">
+<h3>領域特徵讓 AUC 升了多少</h3>
+<div id="dom"></div>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>時間序列特徵：平均絕對誤差（越短越好）</h3>
+<div id="ts"></div>
+<p class="small" style="margin-top:8px">黃色那條是洩漏：移動平均包含了當天。誤差只從 2.82 降到 2.53，看起來就像「加了一個有用的特徵」。<b>洩漏不一定讓分數好到離譜</b>，小幅度的才最容易被放過。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qa3"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 上 ============ -->
+<section class="band stn" id="b1" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 1 站 · 04c/02 第 1–3 節 · 約 40 分鐘</div>
+<h2>SHAP 把一筆預測拆成「平均」加上「每個特徵各推了多少」</h2>
+<div class="two">
+<div>
+<h3>第 1 節：誰要解釋、要哪一種</h3>
+<ul class="pts">
+<li>申請人、客服問「我為什麼被拒絕」：要<b>局部</b>解釋，也就是這一筆的理由。</li>
+<li>主管、法遵問「模型主要看什麼、有沒有用到不該用的欄位」：要<b>全域</b>解釋。</li>
+<li>資料科學家問「模型有沒有學到怪東西、有沒有洩漏」：兩種都要，拿來除錯。</li>
+</ul>
+<h3>第 2 節：三種重要性各自會騙人</h3>
+<ul class="pts">
+<li><b>內建（split、gain）</b>：只反映訓練集，偏好取值多的特徵。<code>PAY_1</code> 在 gain 排第 1，在 split 只排第 15。</li>
+<li><b>permutation(置換)</b>：把一欄打亂看分數掉多少。特徵彼此相關時會被<b>稀釋</b>，因為另一欄還能補位（右圖）。</li>
+<li><b>SHAP</b>：有全域也有局部，加總有理論保證。缺點是相關特徵之間的分配不一定直覺、不等於因果、一般模型算得慢。</li>
+</ul>
+<h3>第 3 節：SHAP 的直覺</h3>
+<p>來自賽局理論的 Shapley value(夏普利值)：把「預測」當成獎金，公平地分給每個特徵。正值代表讓風險比平均高，負值代表比平均低。所有 SHAP 值加起來，剛好等於「這個人的預測減掉平均預測」。</p>
+<div class="warn">單位要注意：LightGBM 二元分類的 SHAP 預設是 log-odds(對數勝算)，不是機率。要經過 sigmoid 才會變成機率，所以對外只講方向和排序。</div>
+</div>
+<div>
+<div class="panel">
+<h3>違約機率最高的那位申請人，被拆成了這樣</h3>
+<div class="wf" id="wf"></div>
+<p class="small" style="margin-top:8px">單位是 log-odds。基準值 −1.62 換成機率是 16.5%，加總後的 2.89 換成機率是 <b>94.7%</b>，和模型直接輸出的一樣。</p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>複製一份 PAY_1 之後，permutation 重要性被稀釋</h3>
+<div id="dil"></div>
+<p class="small" style="margin-top:8px">兩欄加起來 0.042，連原本 0.0806 的一半都不到。SHAP 則是把功勞分給兩欄（0.237 + 0.285，和原本的 0.500 差不多），但單看任何一欄同樣會低估。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qb1"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 中 ============ -->
+<section class="band stn" id="b2" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 2 站 · 04c/02 第 4–7 節 · 約 40 分鐘</div>
+<h2>三張圖各回答一個問題，翻成白話才能給申請人看</h2>
+<div class="two">
+<div>
+<h3>第 4 節：beeswarm(蜂群圖) 看全域與方向</h3>
+<p>每列一個特徵、每個點一個人。左右是 SHAP 值（往右＝風險變高），顏色是特徵值大小（紅＝大）。<code>PAY_1</code> 最右邊一整排紅點：最近一期延遲越久，風險越高。<code>LIMIT_BAL</code>（額度）的紅點在左邊：額度越高，風險越低。</p>
+<h3>第 5 節：dependence(相依) 圖看關係的形狀</h3>
+<p><code>PAY_1</code> 是<b>門檻型</b>，不是直線（右圖）。延遲 3 個月以上的人很少（77、18、8 人），平均值不穩，不要過度解讀。線性模型很難抓到這種「跨過門檻突然變危險」的關係。</p>
+<h3>第 6 節：waterfall(瀑布) 圖看單筆，再翻成白話</h3>
+<p>取把風險推高最多的前幾個特徵，依欄位種類套一句說明：</p>
+<div class="panel small" style="background:var(--bg)">模型預測違約機率 94.7%，主要原因：<br>1. 最近一期的帳單延遲繳款 3 個月（+2.03）<br>2. 三個月前只繳了 0 元（+0.28）<br>3. 五個月前的帳單延遲繳款 2 個月（+0.26）</div>
+<p style="margin-top:12px">對外的版本要<b>可以行動</b>（「連續準時繳款幾個月後再申請」），不能出現法規禁止的因素。影響程度是 log-odds，只給內部看。</p>
+<h3>第 7 節：用 SHAP 抓洩漏</h3>
+<p>把紅線的「催收電話次數」放回去：它一欄就佔全部 SHAP 的 <b>54.7%</b>，是第 2 名的 <b>5.7 倍</b>。經驗法則：某個特徵比第二名大好幾倍、業務上又說不出原因，先懷疑洩漏。</p>
+</div>
+<div>
+<div class="panel">
+<h3>PAY_1 的每個值，平均 SHAP 是多少</h3>
+<div id="dep"></div>
+<p class="small" style="margin-top:8px">−2、−1、0 是沒消費、準時繳清、使用循環信用；1 以上是延遲幾個月。<b>延遲 2 個月一口氣跳到 +1.87。</b></p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>加入洩漏欄位後的 SHAP 佔比</h3>
+<div class="hb" style="--c:var(--blue)"><span>CALLS（催收電話）</span><div class="t"><i class="lk" style="width:100%"></i></div><span class="v">54.7%</span></div>
+<div class="hb" style="--c:var(--blue)"><span>PAY_1（第 2 名）</span><div class="t"><i style="width:17.5%"></i></div><span class="v">約 9.6%</span></div>
+<p class="small" style="margin-top:8px">第 2 名的佔比是用「5.7 倍」換算的大約值。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qb2"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 下 ============ -->
+<section class="band stn" id="b3" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 3 站 · 04c/02 第 8–9 節 · 約 50 分鐘</div>
+<h2>SHAP 解釋的是模型，不是真實世界；其他工具回答的是別的問題</h2>
+<div class="two">
+<div>
+<h3>第 8 節：SHAP 的限制</h3>
+<ul class="pts">
+<li><b>不等於因果。</b>催收電話在模型裡極重要，但打電話不會造成違約，是違約造成打電話。</li>
+<li><b>模型學錯了，SHAP 會忠實地解釋錯的東西。</b>這反而是優點，可以拿來除錯。</li>
+<li>相關特徵之間的分配不直覺，要當成一組看。</li>
+<li>樹模型用 <code>TreeExplainer</code> 很快；其他模型用 <code>KernelExplainer</code> 可能慢上千倍。</li>
+</ul>
+<h3>第 9 節：五個常見的替代工具</h3>
+<div class="scroll"><table>
+<thead><tr><th>工具</th><th>回答的問題</th><th>主要缺點</th></tr></thead>
+<tbody>
+<tr><td>PDP(部分相依圖)</td><td>所有人的某特徵都改成 v，平均預測變多少</td><td>特徵相關時造出不存在的資料</td></tr>
+<tr><td>ICE(個別條件期望)</td><td>每個人各畫一條曲線</td><td>線太多難讀</td></tr>
+<tr><td>ALE(累積局部效應)</td><td>只在每段附近小幅移動再累加</td><td>不好對非技術人員解釋</td></tr>
+<tr><td>LIME</td><td>在附近造假資料，用線性模型模仿</td><td>隨亂數、鄰域大小而變</td></tr>
+<tr><td>counterfactual(反事實解釋)</td><td>最少要改什麼，結果才會翻過來</td><td>答案不只一組，要限制可改的欄位</td></tr>
+</tbody></table></div>
+<h3>三個要記的數字</h3>
+<ul class="pts">
+<li><b>ICE</b>：額度從 5 萬改成 50 萬，平均風險降 0.057，但有 10% 的人反而升高。PDP 只畫平均，會把這些人蓋掉。</li>
+<li><b>ALE</b>：本期和上期帳單的相關係數是 0.952。真實資料裡「本期是上期 3 倍以上」的人只有 6.2%，PDP 改值之後變成 <b>76.4%</b>，大多是不存在的人。</li>
+<li><b>LIME</b>：同一位申請人，SHAP 前 5 名沒有 <code>BILL_AMT1</code>，LIME 卻每次都把它排第一。兩者回答的問題不同：SHAP 問「和平均的人比差在哪」，LIME 問「在附近動一動，哪個欄位影響最大」。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>反事實解釋：9 步把違約機率從 94.7% 降到 40.8%</h3>
+<div id="cf"></div>
+<p class="small" style="margin-top:8px">第 7 步把延遲從 3 個月改成 2 個月，機率完全沒變；下一步改成 1 個月才降了 20 個百分點。樹模型的預測是一階一階的。</p>
+</div>
+<div class="warn">錯誤示範：如果允許改年齡和額度，演算法會建議「年輕 5 歲」和「把額度提高到 30 萬」。數學上都有效，但申請人做不到。另外，三個月前的繳款也改不了，對申請人應該說成「接下來幾期準時繳款」。</div>
+</div>
+</div>
+<div class="q" id="qb3"></div>
+</div>
+</section>
+
+<!-- ============ 綠線 漂移 ============ -->
+<section class="band stn" id="c1" style="--c:var(--green)">
+<div class="wrap">
+<div class="tag"><i></i>綠線第 1 站 · 04d/02 第 5 節 · 約 30 分鐘</div>
+<h2>只看輸入分布，抓不到 concept drift(概念漂移)</h2>
+<div class="two">
+<div>
+<h3>三種漂移</h3>
+<div class="scroll"><table>
+<thead><tr><th>類型</th><th>什麼變了</th><th>不用標籤能偵測嗎</th></tr></thead>
+<tbody>
+<tr><td>covariate drift(共變量漂移)</td><td>輸入的分布變了，規則沒變</td><td>能</td></tr>
+<tr><td>prior / label drift(先驗漂移)</td><td>正例比例變了</td><td>部分可以</td></tr>
+<tr><td>concept drift(概念漂移)</td><td>規則本身變了</td><td><b>不能</b>，要等標籤</td></tr>
+</tbody></table></div>
+<h3>PSI(族群穩定度指標)</h3>
+<p>用參考資料切成 10 箱，比較現在的資料在每一箱的比例差多少。業界經驗：<b>小於 0.1 穩定、0.1 到 0.25 要注意、大於 0.25 明顯改變</b>。</p>
+<h3>5.1 為什麼不能只看 p 值</h3>
+<p>資料量大時，再小的差異都會「顯著」。「每個人老 1 歲」對信用風險幾乎沒影響（PSI 0.028），KS 檢定的 p 值卻小到 1.5×10⁻¹⁸。每天用 p &lt; 0.05 發警報，很快就會 alert fatigue(警報疲勞)。要看效果量。</p>
+<h3>標籤要好幾個月才回來時，先監控什麼</h3>
+<ul class="pts">
+<li>資料品質：缺值比例、型態、範圍。很多「漂移」其實是上游管線的 bug，例如單位從元改成千元。</li>
+<li>輸入分布（PSI、KS、χ²）。</li>
+<li>預測值的分布，例如核准率突然從 70% 變 50%。</li>
+<li>比較早拿得到的代理指標，例如第一期有沒有準時繳款。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>三批上線資料的監控結果</h3>
+<div class="scroll"><table>
+<thead><tr><th>批次</th><th class="n">PSI &gt; 0.25 的特徵</th><th class="n">實際違約率</th><th class="n">AUC</th></tr></thead>
+<tbody>
+<tr><td>1 沒有漂移</td><td class="n">0 個</td><td class="n">20.8%</td><td class="n">0.770</td></tr>
+<tr><td>2 共變量漂移（30 歲以下）</td><td class="n">2 個</td><td class="n">21.6%</td><td class="n">0.786</td></tr>
+<tr><td>3 概念漂移（景氣變差）</td><td class="n">0 個</td><td class="n">31.3%</td><td class="n">0.653</td></tr>
+</tbody></table></div>
+<ul class="pts small" style="margin-top:12px">
+<li>批次 2：AGE 的 PSI 是 5.07，警報響了，但 AUC 沒變差。<b>漂移不等於模型壞掉。</b></li>
+<li>批次 3：所有 PSI 和批次 1 一模一樣，預測的違約率也一樣是 21.5%，實際卻是 31.3%、AUC 掉到 0.653。<b>輸入監控完全沒反應。</b></li>
+</ul>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>偵測到漂移之後的順序</h3>
+<div class="flow" style="--c:var(--green)">
+<div><b>1</b>先查是不是資料管線的 bug</div><span class="arr">→</span>
+<div><b>2</b>看效能是不是真的變差</div><span class="arr">→</span>
+<div><b>3</b>再決定要不要重新訓練</div>
+</div>
+</div>
+</div>
+</div>
+<div class="q" id="qc1"></div>
+</div>
+</section>
+
+<!-- ============ 綠線 feature store ============ -->
+<section class="band stn" id="c2" style="--c:var(--green)">
+<div class="wrap">
+<div class="tag"><i></i>綠線第 2 站 · 04d/02 第 6 節 · 約 30 分鐘</div>
+<h2>合併特徵時，只能拿「樣本時間點以前」的值</h2>
+<div class="two">
+<div>
+<p>這站和職缺最直接相關：你會用 SQL 從 PostgreSQL 撈特徵、合併成訓練資料。最常見、也最難發現的洩漏，就是<b>合併時拿到了那個時間點之後才有的值</b>。</p>
+<h3>例子</h3>
+<p>預測「未來 6 個月會不會違約」，特徵是「最近 3 個月遲繳次數」，每個月更新一次。客戶違約之後遲繳次數會暴增。如果直接用客戶編號合併「資料庫裡現在的值」，模型等於看到了違約之後的資料。</p>
+<h3>point-in-time correct join(時間點正確的合併)</h3>
+<p>每一筆樣本只合併「樣本時間點以前」最新的特徵值。pandas 用 <code>merge_asof</code>；SQL 的寫法是加上 <code>特徵時間 ≤ 樣本時間</code> 的條件，再取最新一筆。</p>
+<h3>training-serving skew(訓練與服務的落差) 三個常見原因</h3>
+<ul class="pts">
+<li>訓練時用了未來的資料（就是右邊這個例子）。</li>
+<li>訓練和上線用不同的程式算特徵，例如離線用 SQL、上線用 Java 重寫，缺值處理不一樣。</li>
+<li>特徵有延遲：資料倉儲隔天才更新，訓練時卻用了當天的值。</li>
+</ul>
+<h3>Feature store(特徵庫) 解決什麼</h3>
+<ul class="pts">
+<li>離線（訓練）和線上（服務）共用<b>同一份特徵定義</b>。</li>
+<li>offline store 存歷史版本，產生訓練資料時自動做 point-in-time join。</li>
+<li>online store（例如 Redis）只存最新值，幾毫秒內就拿得到。</li>
+<li>記錄每個特徵的時間戳和 TTL(有效期)，太舊的值不用。開源工具例如 Feast。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>離線 AUC 和上線 AUC</h3>
+<div class="key"><span style="--k:var(--amber)">離線驗證</span><span style="--k:var(--green)">上線真實表現</span></div>
+<div id="pit"></div>
+<ul class="pts small" style="margin-top:12px">
+<li>錯誤做法預測的平均違約率是 0.4%，實際是 9.1%；正確做法是 10.4%。</li>
+<li>錯誤做法的模型幾乎只靠「遲繳次數」（係數 2.32），真正有用的額度使用率被忽略（0.19）。正確做法剛好相反（0.03 對 0.75）。</li>
+</ul>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>每一筆的特徵時間都不能晚於樣本時間</h3>
+<div id="tl"></div>
+</div>
+</div>
+</div>
+<div class="q" id="qc2"></div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>數字全部來自這三本筆記本在本機實際執行的輸出。我核對過這幾段的說法，沒有發現錯誤或過時的地方。</p>
+<p>還沒涵蓋的：職缺要的 SQL 語法（JOIN、GROUP BY、window function(窗函數)）、Git 基本操作、加分項的 Docker 與 Airflow。</p>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pct=(v,a,b)=>((v-a)/(b-a)*100).toFixed(2);
+
+// 總覽：所有洩漏實驗
+const hero=[
+ ['切分前做特徵選擇','準確率 · 紅線第 2 節',.870,.490,'var(--red)'],
+ ['事後欄位：催收電話次數','AUC · 紅線第 3 節',.9644,.7762,'var(--red)'],
+ ['target encoding 沒折外','訓練集 AUC · 紅線第 4 節',.736,.497,'var(--red)'],
+ ['同一病人跨兩邊','準確率 · 紅線第 6 節',.985,.539,'var(--red)'],
+ ['用測試集挑模型','準確率 · 紅線第 7 節',.900,.854,'var(--red)'],
+ ['合併「現在」的特徵','AUC 離線 vs 上線 · 綠線第 6 節',.937,.609,'var(--green)']
+];
+const A=.4,B=1;
+$('hero').innerHTML=hero.map(([n,s,l,h,c])=>{
+ const lo=Math.min(l,h),hi=Math.max(l,h);
+ return `<div class="row" style="--c:${c}"><div class="lab">${n}<span>${s}</span></div><div class="bar"><span class="ref" style="left:${pct(.5,A,B)}%"></span><span class="seg" style="left:${pct(lo,A,B)}%;width:${(pct(hi,A,B)-pct(lo,A,B)).toFixed(2)}%"></span><span class="dot h" style="left:${pct(h,A,B)}%"></span><span class="dot l" style="left:${pct(l,A,B)}%"></span></div><div class="val"><b>${l.toFixed(3)}</b> → ${h.toFixed(3)}</div></div>`}).join('')+
+ `<div class="axis"><div></div><div><span>0.4</span><span>0.5</span><span>0.6</span><span>0.7</span><span>0.8</span><span>0.9</span><span>1.0</span></div><div></div></div>`;
+
+// 四種切分
+const F=[
+ ['KFold：隨機分 5 份','資料彼此獨立、迴歸',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['StratifiedKFold：每折類別比例相同','分類的預設，不平衡時一定要用',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['GroupKFold：同一人只在同一折','同一病人、使用者有多筆',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['TimeSeriesSplit：訓練永遠在前','有時間順序、要預測未來',k=>Array.from({length:5},(_,i)=>i<k+1?'t':(i===k+1?'v':''))]
+];
+$('folds').innerHTML=F.map(([n,w,g],j)=>`<p class="small" style="margin:10px 0 4px"><b>${n}</b>　<span class="mute">${w}</span></p>`+
+ [0,1,2].map(k=>`<div class="folds">${g(j===3?k:k).map(x=>`<i class="${x}"></i>`).join('')}</div>`).join('')).join('');
+
+// 領域特徵
+const hbar=(rows,max,c)=>rows.map(([n,v,lk,txt])=>`<div class="hb" style="--c:${c}"><span>${n}</span><div class="t"><i class="${lk?'lk':''}" style="width:${(v/max*100).toFixed(1)}%"></i></div><span class="v">${txt??v}</span></div>`).join('');
+const zoom=(v)=>((v-.70)/(.80-.70));
+$('dom').innerHTML=hbar([
+ ['邏輯迴歸・原始 23 欄',zoom(.7261),0,'0.7261'],['邏輯迴歸・加領域特徵',zoom(.7617),0,'0.7617'],
+ ['LightGBM・原始 23 欄',zoom(.7798),0,'0.7798'],['LightGBM・加領域特徵',zoom(.7806),0,'0.7806']
+],1,'var(--red)')+'<p class="small mute" style="margin-top:6px">長條從 0.70 開始畫，放大差距。</p>';
+$('ts').innerHTML=hbar([
+ ['星期、日期都當數字',7.14],['星期 one-hot＋週期編碼',5.19],['再加 lag 與移動平均',2.82],['錯誤：移動平均含當天',2.53,1]
+],7.14,'var(--red)');
+
+// waterfall
+const wf=[['基準值（平均的人）',-1.6226,'b'],['PAY_1 延遲 3 個月',2.03],['PAY_AMT3 繳 0 元',.28],['PAY_5 延遲 2 個月',.26],['其他 20 個特徵',4.5135-2.57],['這位的預測',2.8909,'e']];
+{let cur=0;const lo=-2,hi=3.2;const P=v=>((v-lo)/(hi-lo)*100);
+ $('wf').innerHTML=wf.map(([n,v,t])=>{let a,b,col;
+  if(t==='b'){a=Math.min(0,v);b=Math.max(0,v);cur=v;col='var(--mute)'}
+  else if(t==='e'){a=Math.min(0,v);b=Math.max(0,v);col='var(--blue)'}
+  else{a=cur;b=cur+v;cur=b;col='var(--red)'}
+  return `<div class="r"><span>${n}</span><div class="t"><i style="left:${P(a).toFixed(1)}%;width:${(P(b)-P(a)).toFixed(1)}%;background:${col}"></i></div><span class="v">${t?v.toFixed(2):'+'+v.toFixed(2)}</span></div>`}).join('');}
+
+// 稀釋
+$('dil').innerHTML=hbar([['原模型 PAY_1',.0806,0,'0.0806'],['加複製欄後 PAY_1',.0277,0,'0.0277'],['加複製欄後 PAY_1_copy',.0141,0,'0.0141']],.0806,'var(--blue)');
+
+// dependence
+const dep=[[-2,-.329,561],[-1,-.265,1159],[0,-.383,2956],[1,.315,688],[2,1.868,529],[3,1.722,77],[4,1.378,18],[5,1.278,8]];
+{const lo=-.5,hi=2,P=v=>((v-lo)/(hi-lo)*100),z=P(0);
+ $('dep').innerHTML=dep.map(([k,m,c])=>{const a=Math.min(z,P(m)),b=Math.max(z,P(m));
+  return `<div class="wf"><div class="r"><span>PAY_1 = ${k}<span class="mute small">（${c} 人）</span></span><div class="t"><i style="left:${a.toFixed(1)}%;width:${(b-a).toFixed(1)}%;background:${m>0?'var(--red)':'var(--blue)'};opacity:${c<100?.45:1}"></i></div><span class="v">${m>0?'+':''}${m.toFixed(2)}</span></div></div>`}).join('')+'<p class="small mute" style="margin-top:4px">淡色：人數不到 100，平均值不穩。</p>';}
+
+// 反事實
+const cf=[['起點',94.7],['PAY_AMT3 0 → 5,000',90.2],['PAY_AMT6 0 → 5,000',82.4],['PAY_2 2 → 1',81.1],['PAY_AMT3 → 10,000',80.7],['PAY_AMT3 → 15,000',72.7],['PAY_AMT3 → 20,000',70.9],['PAY_1 3 → 2',70.9],['PAY_1 2 → 1',50.3],['PAY_1 1 → 0',40.8]];
+$('cf').innerHTML=cf.map(([n,v],i)=>`<div class="hb" style="--c:var(--blue)"><span>${i?'第 '+i+' 步・':''}${n}</span><div class="t" style="position:relative"><i style="width:${v}%;${v>=50?'':'background:var(--green)'}"></i><b style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--ink)"></b></div><span class="v">${v}%</span></div>`).join('')+'<p class="small mute">虛線是 50% 的門檻。</p>';
+
+// point in time
+{const lo=.5,hi=1,P=v=>pct(v,lo,hi);
+ $('pit').innerHTML=[['錯誤：合併最新特徵',.937,.609],['正確：point-in-time join',.698,.684]].map(([n,l,h])=>{const a=Math.min(l,h),b=Math.max(l,h);
+ return `<div class="row" style="--c:var(--green);grid-template-columns:minmax(0,1fr) 7.5em"><div class="lab" style="grid-column:1/-1">${n}</div><div class="bar"><span class="seg" style="left:${P(a)}%;width:${(P(b)-P(a)).toFixed(2)}%"></span><span class="dot h" style="left:${P(h)}%"></span><span class="dot l" style="left:${P(l)}%"></span></div><div class="val"><b>${l.toFixed(3)}</b> → ${h.toFixed(3)}</div></div>`}).join('')+
+ '<div class="axis" style="grid-template-columns:minmax(0,1fr) 7.5em"><div style="display:flex;justify-content:space-between"><span>0.5</span><span>0.75</span><span>1.0</span></div><div></div></div>';}
+
+// 時間軸
+{const months=[1,2,3,4,5,6,7,8,9];
+ $('tl').innerHTML=`<div class="scroll"><table><thead><tr><th>客戶 A</th>${months.map(m=>`<th class="n">第 ${m} 月</th>`).join('')}</tr></thead><tbody>
+ <tr><td>遲繳次數</td>${[0,1,0,1,0,7,8,7,9].map(v=>`<td class="n">${v}</td>`).join('')}</tr>
+ <tr><td>事件</td>${months.map(m=>`<td class="n">${m===5?'違約':''}</td>`).join('')}</tr></tbody></table></div>
+ <p class="small" style="margin-top:8px">樣本時間點是第 3 個月：point-in-time 只拿第 3 個月以前最新的值 <b>0</b>。直接合併「現在」的值會拿到第 9 個月的 <b>9</b>，那是違約之後才有的。<span class="mute">這張表是示意，數字是假的。</span></p>`;}
+
+// 面試題
+const Q={
+qa1:[
+ ['什麼是資料洩漏？舉兩個你實際可能踩到的例子。','訓練或挑模型時，用到了上線預測那一刻拿不到的資訊，結果驗證分數虛高。例子：(1) 切分前做特徵選擇，純雜訊資料被灌到 0.870，正確做法是 0.490；(2) 目標洩漏，把違約後才累積的「催收電話次數」當特徵，AUC 從 0.776 變 0.964。'],
+ ['訓練出 AUC 0.96 的違約模型，第一個反應是什麼？','先懷疑洩漏，不是慶祝。檢查：有沒有某個特徵的重要性遠超過其他（要看 gain 或 SHAP，不要只看 split）、切分方式對不對（時間、群組）、前處理是不是在切分前做的、有沒有重複資料同時在訓練和測試。最後拿一份真正沒用過的資料驗證。'],
+ ['高基數類別（例如 3,000 種醫院代碼）怎麼編碼？','one-hot 會爆出幾千欄，常用 target encoding、frequency encoding，或交給 CatBoost、LightGBM 原生處理。target encoding 一定要 out-of-fold，每筆只用其他折算平均，再加平滑，讓樣本少的類別往整體平均靠。'],
+ ['資料庫裡有上百個欄位，你怎麼決定哪些可以拿來當特徵？（依職缺出的題）','逐欄確認三件事：(1) 這個欄位什麼時候寫進資料庫，要早於預測時間點（查 created_at、寫入流程）；(2) 上線時拿不拿得到、是不是同一套算法；(3) 業務上說得通。再用交叉驗證加 Pipeline 評估，最後看重要性有沒有異常突出的欄位。']
+],
+qa2:[
+ ['時間序列為什麼不能隨機切分？','驗證集的時間點會夾在訓練資料中間，模型只要抄鄰居（內插）就好。隨機漫步實驗中隨機切分的 R² 是 0.999，依時間切分是 −1.110。要用 TimeSeriesSplit，驗證集永遠在訓練集之後，必要時中間留 gap。'],
+ ['什麼時候要用 GroupKFold？','同一個實體（病人、使用者、裝置）有多筆資料，而上線要預測的是沒看過的實體。隨機切會讓模型學會認人：標籤隨機的實驗中 KFold 是 0.985，GroupKFold 是 0.539。'],
+ ['調參後交叉驗證變高，但測試分數沒變，為什麼？','selection bias。試很多組參數時，總有幾組剛好在驗證資料上運氣好，挑最高的就挑到運氣最好的。實驗中用 200 筆測試集挑出的模型 0.900，到新資料只有 0.854。調參用交叉驗證，測試集只在最後用一次。'],
+ ['Pipeline 解決了什麼問題？','把前處理和模型綁在一起：交叉驗證時每折自動只在訓練折 fit，結構上避免前處理洩漏；上線時整條一起存、一起載入，不會漏掉某個前處理步驟。']
+],
+qa3:[
+ ['缺失值怎麼處理？缺失本身可能是資訊嗎？','依情況刪除、補中位數或眾數、交給原生支援缺失的樹模型。如果缺不缺和目標有關，就加 missing indicator，實驗中 AUC 從 0.729 升到 0.780。前提是上線時也知道這格是不是缺的。'],
+ ['你做過哪些特徵工程？效果如何？','領域特徵：額度使用率、繳款比例、最大延遲月數、遲繳月數。邏輯迴歸從 0.726 升到 0.762，LightGBM 只從 0.780 到 0.781。線性模型受益較多，因為它自己算不出比例和最大值。'],
+ ['樹模型需要標準化或 log 轉換嗎？','都不需要。樹只看大於或小於某個切點，單調轉換不會改變切分結果。線性模型、SVM、KNN、神經網路才需要。'],
+ ['做移動平均特徵最容易犯什麼錯？','沒有先 shift(1)，視窗包含了當天的答案。實驗中誤差只從 2.82 降到 2.53，看起來像有用的特徵，其實是洩漏。原則是每個特徵只能用預測當下已經知道的資料。']
+],
+qb1:[
+ ['SHAP 值代表什麼？和一般特徵重要性差在哪？','SHAP 值是「這個特徵讓這一筆的預測比平均高或低多少」，所有 SHAP 加上基準值剛好等於這筆的預測。一般重要性只有一個全域數字；SHAP 每筆都有，能做局部解釋，取絕對值平均也能當全域重要性，而且有方向。'],
+ ['三種重要性各有什麼缺點？','內建 split／gain：只看訓練集、偏好取值多的特徵、兩者排名可能差很多。permutation：特徵相關時會被稀釋（PAY_1 從 0.0806 掉到 0.0277）。SHAP：相關特徵的分配不直覺、一般模型算得慢、預設是 log-odds。三者都不是因果。'],
+ ['SHAP 值的單位是什麼？為什麼不能說「這個特徵讓違約機率增加 0.3」？','樹模型二元分類的 SHAP 預設是 log-odds，加總後要經過 sigmoid 才是機率。sigmoid 是非線性的，同樣 +0.3 在不同起點對應的機率變化不同。']
+],
+qb2:[
+ ['怎麼向非技術人員解釋「這筆申請為什麼被拒絕」？','用 SHAP 找出把風險推高最多的前幾個特徵，翻成白話、可以行動的理由，例如「最近一期延遲繳款 3 個月」，並告訴對方怎麼改善。不講分數和 log-odds，也不能出現法規禁止的因素。'],
+ ['SHAP 可以怎麼幫你除錯模型？','(1) 看全域重要性有沒有不合理的特徵排在前面，例如洩漏欄位佔了 54.7%；(2) 看 dependence 圖的方向符不符合業務常識；(3) 挑分錯的樣本看 waterfall，找出模型被什麼誤導。'],
+ ['法規要求可解釋，你選邏輯迴歸還是 GBDT 加 SHAP？','看效能差距和法規嚴格程度。邏輯迴歸天生可解釋，信用評分卡多半用它；GBDT 通常更準（這份資料 0.78 對 0.76），搭配 SHAP 也能給每一筆理由。差距不大、法規嚴格就選邏輯迴歸；差距明顯就用 GBDT 加 SHAP，並保留說明文件。']
+],
+qb3:[
+ ['可解釋性等於因果嗎？','不等於。SHAP 解釋的是模型怎麼用特徵，模型學到的是相關性。催收電話在模型裡極重要，但打電話不會造成違約。要回答「改變某特徵會怎樣」需要因果推論或 A/B 實驗。'],
+ ['PDP、ICE、ALE 差在哪？什麼時候 PDP 會誤導？','PDP 把所有人某特徵改成同一個值看平均；ICE 每人一條，看得出不同人反應不同。特徵相關時 PDP 會造出不存在的資料（本期是上期 3 倍以上的人從 6.2% 變成 76.4%）。ALE 只用落在每一段的人小幅移動再累加，相關高時比較可信。'],
+ ['LIME 和 SHAP 為什麼對同一筆給的答案可能不同？','回答的問題不同。SHAP 問「這個人和平均的人比，每個特徵讓他差了多少」；LIME 問「在這個人附近把特徵動一動，哪個影響最大」。LIME 還會受亂數和鄰域大小影響，擾動時也會造出不存在的資料。'],
+ ['反事實解釋要注意什麼？','只能改改得了的特徵（年齡、性別不行，額度是銀行決定的）；改變要小而合理；歷史紀錄改不了，要翻成未來的行動；樹模型是一階一階的，小步搜尋可能卡住。它解釋的仍然是模型，不是因果。']
+],
+qc1:[
+ ['模型上線後怎麼知道它變差了？標籤要三個月後才拿得到呢？','標籤回來前：監控資料品質（缺值率、範圍、型態）、輸入分布（PSI、KS、χ²）、預測值分布（核准率、平均分數），以及代理指標。標籤回來後看真正的效能。概念漂移時輸入完全不變，只有標籤能揭露。發現漂移先排除資料 bug，確認效能變差再重訓。'],
+ ['PSI 是什麼？為什麼不能只用 KS 檢定的 p 值當警報？','PSI 把參考資料切成幾箱，比較現在的資料在各箱的比例差多少，經驗門檻是 0.1 和 0.25。p 值會隨資料量變小，上線資料量大時，沒有業務意義的微小差異也會顯著，造成警報疲勞。要看效果量。'],
+ ['漂移警報響了，是不是就要重新訓練？','不一定。批次 2 的年齡 PSI 是 5.07，AUC 反而沒變差。先查是不是上游管線的 bug，再看效能是否真的變差，最後才決定重訓。']
+],
+qc2:[
+ ['什麼是 point-in-time correct join？沒做會怎樣？','每筆樣本只合併樣本時間點以前最新的特徵值。沒做的話會混進事件之後的資訊，離線 AUC 0.937、上線只剩 0.609，也就是 training-serving skew。'],
+ ['training-serving skew 有哪些常見原因？','(1) 訓練時用了未來的資料；(2) 離線和線上用不同程式算特徵，例如 SQL 和 Java 的缺值處理不同；(3) 特徵延遲，訓練時用了上線時還拿不到的當天值。'],
+ ['Feature store 解決了什麼問題？','離線和線上共用同一份特徵定義；offline store 存歷史版本，自動做 point-in-time join；online store 提供毫秒級查詢；管理特徵的時間戳與 TTL。']
+]};
+for(const id in Q){$(id).innerHTML='<h3>面試題（先自己想，再點開參考答案）</h3>'+Q[id].map(([q,a],i)=>`<details><summary>Q${i+1}. ${q}</summary><div>${a}</div></details>`).join('');}
+}
+</script>
+</body>
+</html>
