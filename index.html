@@ -115,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--c);min-height:36px}
 #toc button.it{display:block;width:100%;text-align:left;background:var(--soft);border:0;border-radius:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer;min-height:44px}
 #toc button.it:hover,#toc button.it:focus-visible{outline:2px solid var(--c)}
 #shade{position:fixed;inset:0;z-index:30;background:transparent;display:none}
-#sheet{position:fixed;z-index:31;left:12px;top:12px;width:min(340px,calc(100vw - 24px));display:none;background:var(--bg);border:2px solid var(--c,var(--ink));border-radius:12px;padding:12px 14px 14px;box-shadow:0 10px 30px rgb(0 0 0/.28);font-size:15px;line-height:1.6}
+#sheet{position:fixed;z-index:31;left:12px;top:12px;width:min(360px,calc(100vw - 24px));display:none;background:var(--bg);border:2px solid var(--c,var(--ink));border-radius:12px;padding:12px 14px 14px;box-shadow:0 10px 30px rgb(0 0 0/.28);font-size:15px;line-height:1.6}
 #sheet.show{display:block}
 #sheet h3{margin:0 0 6px;font-size:17px;padding-right:36px;line-height:1.35}
 #sheet .ex{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
@@ -143,7 +143,7 @@ input[type=range]{width:100%;accent-color:var(--c);min-height:36px}
 
 <div id="toc" role="dialog" aria-label="目錄"><div class="in"></div></div>
 <div id="shade"></div>
-<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x" id="shX" aria-label="關閉">✕</button><h3 id="shT"></h3><div id="shB"></div><i id="shA"></i></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x" id="shX" aria-label="關閉">✕</button><div id="shIn" style="overflow:auto"><h3 id="shT"></h3><div id="shB"></div></div><i id="shA"></i></div>
 
 <script>
 {
@@ -189,6 +189,55 @@ skew:['training-serving skew(訓練與上線不一致)','訓練時模型看到�
 fs:['feature store(特徵庫)','集中管理欄位的地方，像中央廚房：每個欄位只有一份食譜，訓練和上線都照它做，還保存歷史版本。','']
 };
 const T=s=>s.replace(/\[\[(\w+)\|([^\]]+)\]\]/g,(m,k,l)=>`<button class="t" data-k="${k}">${l}</button>`);
+// ---------- 名詞小圖解 ----------
+const R='var(--red)',BL='var(--blue)',GN='var(--green)',AM='var(--amber)',MU='var(--mute)',IN='var(--ink)',SF='var(--soft)',RU='var(--rule)';
+const sv=(h,inner)=>`<svg viewBox="0 0 300 ${h}" role="img" aria-hidden="true" style="width:100%;height:auto;display:block;margin:10px 0 4px;overflow:visible"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--mute)"/></marker></defs>${inner}</svg>`;
+const tx=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" style="font-size:${o.s||12}px;fill:${o.c||IN};font-weight:${o.w||400}">${t}</text>`;
+const bx=(x,y,w,h,t,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??6}" style="fill:${o.f||SF};stroke:${o.s||RU};stroke-width:1.5"/>`+(t?String(t).split('|').map((l,i,a)=>tx(x+w/2,y+h/2+4+(i-(a.length-1)/2)*14,l,{c:o.tc||IN,w:o.w||400,s:o.ts||12})).join(''):'');
+const ar=(x1,y1,x2,y2,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--mute);stroke-width:1.6${dash?';stroke-dasharray:4 3':''}" marker-end="url(#ah)"/>`;
+const ln=(x1,y1,x2,y2,c=RU,w=1.5,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${c};stroke-width:${w}${dash?';stroke-dasharray:4 3':''}"/>`;
+const tbl=hl=>{const H=['額度','年齡','遲繳','違約？'],cw=70;let s='';H.forEach((h,i)=>{const on=hl==='f'?i<3:i===3;s+=bx(10+i*cw,8,cw-4,24,h,{f:on?(i<3?BL:AM):SF,tc:on?'#fff':IN,w:700,r:4});
+ ['5 萬|30 萬','25|41','2 次|0 次','是|否'][i].split('|').forEach((v,j)=>s+=bx(10+i*cw,36+j*24,cw-4,20,v,{r:3}))});
+ return sv(84,s)+`<p class="small mute" style="margin:0">${hl==='f'?'藍色這幾欄是特徵，拿來猜答案。':'黃色這欄是標籤，就是要猜的答案。'}</p>`;};
+const tline=(cut,items,note)=>{let s=ln(10,40,290,40,MU,2);s+=`<rect x="${cut}" y="14" width="${290-cut}" height="40" style="fill:var(--amber);opacity:.18"/>`+ln(cut,10,cut,62,R,2,1)+tx(cut,74,'預測的那一刻',{c:R,w:700,s:11});
+ items.forEach(([x,t])=>{s+=`<circle cx="${x}" cy="40" r="5" style="fill:var(--ink)"/>`+tx(x,30,t,{s:11})});return sv(80,s)+(note?`<p class="small mute" style="margin:0">${note}</p>`:'');};
+const D={
+model:sv(70,bx(4,18,80,36,'3 萬位|舊客戶')+ar(86,36,108,36)+bx(110,18,80,36,'模型|找規律',{f:BL,tc:'#fff',w:700})+ar(192,36,214,36)+bx(216,18,80,36,'新申請人|違約機率 82%')),
+feature:tbl('f'),label:tbl('l'),
+train:sv(66,`<rect x="10" y="14" width="224" height="30" rx="4" style="fill:var(--blue)"/><rect x="236" y="14" width="54" height="30" rx="4" style="fill:var(--amber)"/>`+tx(122,34,'訓練資料 2 萬 4 千人：用來學',{c:'#fff',w:700})+tx(263,34,'6 千人',{w:700})+tx(263,60,'先藏起來',{s:11,c:MU})),
+cv:sv(110,[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<rect x="${60+c*46}" y="${6+r*20}" width="42" height="16" rx="3" style="fill:${r===c?AM:BL};opacity:${r===c?1:.75}"/>`).join('')+tx(54,18+r*20,`第 ${r+1} 次`,{a:'end',s:11})).join(''))+'<p class="small mute" style="margin:0">黃色當小考，藍色拿來練習，5 次的分數取平均。</p>',
+auc:sv(68,`<defs><linearGradient id="ag"><stop offset="0" stop-color="#9aa3b2"/><stop offset="1" stop-color="#00a05a"/></linearGradient></defs><rect x="10" y="16" width="280" height="14" rx="7" fill="url(#ag)"/>`+ln(10,12,10,34,IN)+ln(290,12,290,34,IN)+tx(10,62,'0.5 丟銅板',{a:'start',s:11,c:MU})+tx(290,62,'1.0 完美',{a:'end',s:11,c:MU})+`<circle cx="${10+.56*280}" cy="23" r="7" style="fill:var(--ink)"/>`+tx(10+.56*280,48,'0.78 不錯',{s:11,w:700})+`<circle cx="${10+.928*280}" cy="23" r="7" style="fill:var(--amber)"/>`+tx(290,8,'0.96 太好，先懷疑',{a:'end',s:11,c:'#b07a00',w:700})),
+acc:sv(56,Array.from({length:10},(_,i)=>`<circle cx="${22+i*28}" cy="22" r="11" style="fill:${i<8?GN:R}"/>`+tx(22+i*28,27,i<8?'✓':'✕',{c:'#fff',w:700})).join('')+tx(150,52,'10 題對 8 題 → 準確率 0.8',{s:11,c:MU})),
+deploy:sv(66,bx(10,14,120,40,'上線前|拿歷史資料考試')+ar(134,34,166,34)+bx(170,14,120,40,'上線後|真的用在新客人',{f:GN,tc:'#fff',w:700})),
+leak:tline(110,[[60,'申請'],[170,'違約'],[240,'催收電話']],'紅線右邊的資訊，預測時還不存在，模型不能用。'),
+tleak:tline(110,[[60,'申請'],[170,'違約'],[240,'催收電話']],'催收電話在違約之後才出現，是「結果之後」的欄位。'),
+te:sv(80,bx(10,8,90,28,'分行 A')+ar(104,22,150,22)+bx(154,8,136,28,'平均違約率 33%',{f:BL,tc:'#fff'})+bx(10,44,90,28,'分行 B')+ar(104,58,150,58)+bx(154,44,136,28,'平均違約率 10%',{f:BL,tc:'#fff'})),
+oof:sv(84,bx(10,8,110,30,'分行 Y：只有小美')+tx(10,58,'含自己算 → 100%',{a:'start',c:'#b07a00',w:700})+tx(10,76,'＝直接寫出她的答案',{a:'start',s:11,c:MU})+tx(170,58,'只算別人 → 20%',{a:'start',c:GN,w:700})+tx(170,76,'沒有別人，用全體平均',{a:'start',s:11,c:MU})),
+prep:sv(76,`<rect x="10" y="22" width="210" height="30" rx="4" style="fill:var(--blue)"/><rect x="222" y="22" width="68" height="30" rx="4" style="fill:var(--amber)"/>`+tx(115,42,'練習資料',{c:'#fff',w:700})+tx(256,42,'考試',{w:700})+tx(115,14,'補空格、挑欄位：只看這一塊',{s:11,w:700})+tx(256,70,'完全不碰',{s:11,c:MU})),
+pipeline:sv(86,`<rect x="4" y="6" width="292" height="58" rx="12" style="fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:6 4"/>`+bx(14,20,70,30,'補空格')+ar(86,35,104,35)+bx(106,20,70,30,'換尺度')+ar(178,35,196,35)+bx(198,20,86,30,'模型',{f:R,tc:'#fff',w:700})+tx(150,76,'整條綁在一起練習、一起存檔',{s:11,c:MU})),
+fe:sv(56,bx(6,12,72,34,'欠款|3 萬')+tx(92,34,'÷',{s:20,w:700})+bx(106,12,72,34,'額度|5 萬')+tx(192,34,'＝',{s:20,w:700})+bx(206,12,88,34,'額度使用率|60%',{f:R,tc:'#fff',w:700})),
+missing:sv(80,['收入','有沒有填'].map((h,i)=>bx(40+i*120,6,110,22,h,{f:i?GN:SF,tc:i?'#fff':IN,w:700,r:4})).join('')+[['5 萬','有'],['','沒填'],['3 萬','有']].map((r,j)=>bx(40,32+j*16,110,14,r[0]||'？',{r:2,f:r[0]?SF:AM,ts:10})+bx(160,32+j*16,110,14,r[1],{r:2,ts:10})).join('')),
+r2:sv(60,ln(10,24,290,24,MU,2)+[[40,'負數','比猜平均還差',R],[170,'0','一律猜平均',MU],[280,'1','完美',GN]].map(([x,a,b,c])=>`<circle cx="${x}" cy="24" r="6" style="fill:${c}"/>`+tx(x,14,a,{w:700,s:12})+tx(x,46,b,{s:11,c:MU})).join('')),
+sbias:sv(64,Array.from({length:24},(_,i)=>{const v=[3,7,1,9,4,6,2,8,5,0,6,3,7,4,1,5,8,2,6,3,9,4,7,5][i];return `<circle cx="${20+i*11}" cy="${44-v*3}" r="4" style="fill:var(--blue);opacity:.5"/>`}).join('')+`<circle cx="${20+3*11}" cy="${44-12*3}" r="7" style="fill:var(--amber);stroke:var(--ink);stroke-width:1.5"/>`+tx(72,10,'挑最高的 → 多半是運氣',{a:'start',s:11,w:700})+ln(10,52,290,52)+tx(150,64,'每個點是一次考試',{s:11,c:MU})),
+shap:sv(110,(()=>{let s='',y=8;const P=v=>74+v*216;const st=[['一般人',0,.165,MU],['延遲 3 個月',.165,.60,R],['繳 0 元',.60,.665,R],['其他欄位',.665,.947,R]];st.forEach(([n,a,b,c],i)=>{s+=`<rect x="${P(a)}" y="${y+i*22}" width="${Math.max(3,(b-a)*216)}" height="16" rx="3" style="fill:${c}"/>`+tx(P(a)-4,y+i*22+12,n,{a:'end',s:10})});s+=ln(P(.947),4,P(.947),96,BL,2,1)+tx(P(.947),106,'94.7%',{w:700,c:BL});return s})())+'<p class="small mute" style="margin:0">從一般人的 16.5% 出發，每個欄位往上推一段（往左就是往下拉）。</p>',
+base:sv(46,ln(10,22,290,22,RU,8)+`<rect x="10" y="18" width="46" height="8" rx="4" style="fill:var(--mute)"/><circle cx="56" cy="22" r="7" style="fill:var(--ink)"/>`+tx(56,44,'起點 16.5%',{s:11,w:700})+tx(290,44,'100%',{a:'end',s:11,c:MU})),
+shapley:sv(80,`<circle cx="60" cy="40" r="32" style="fill:var(--blue)"/><path d="M60,40 L60,8 A32,32 0 0 1 90.4,50 z" style="fill:var(--amber)"/><path d="M60,40 L90.4,50 A32,32 0 0 1 40,65 z" style="fill:var(--green)"/>`+tx(120,24,'獎金照貢獻分',{a:'start',w:700})+tx(120,44,'出力多的分多一點',{a:'start',s:11,c:MU})+tx(120,62,'SHAP 把「獎金」換成預測',{a:'start',s:11,c:MU})),
+imp:sv(80,tx(75,12,'算「用了幾次」',{s:11,w:700})+tx(225,12,'算「幫了多少忙」',{s:11,w:700})+[['額度',0],['年齡',1],['催收電話',7]].map(([n,r],i)=>bx(20,20+i*20,110,16,`第 ${r+1} 名　${n}`,{r:3,ts:10,f:n==='催收電話'?AM:SF})).join('')+[['催收電話',0],['延遲月數',1],['額度',2]].map(([n,r],i)=>bx(170,20+i*20,110,16,`第 ${r+1} 名　${n}`,{r:3,ts:10,f:n==='催收電話'?AM:SF})).join('')),
+perm:sv(78,tx(40,12,'原本',{s:11,w:700})+tx(150,12,'打亂這一欄',{s:11,w:700})+[3,1,4,2].map((v,i)=>bx(20,18+i*14,40,12,v,{r:2,ts:10})+bx(130,18+i*14,40,12,[2,4,1,3][i],{r:2,ts:10,f:AM})).join('')+ar(64,40,124,40)+tx(240,36,'分數 0.78',{w:700})+tx(240,56,'→ 0.70',{w:700,c:R})+tx(240,72,'掉越多越重要',{s:11,c:MU})),
+dep:sv(80,ln(30,60,290,60,MU)+ln(30,8,30,60,MU)+`<polyline points="30,52 90,52 140,48 180,14 290,20" style="fill:none;stroke:var(--red);stroke-width:3"/>`+tx(160,76,'延遲月數 →',{s:11,c:MU})+tx(26,14,'風險',{a:'end',s:11,c:MU})+tx(186,10,'過了門檻突然跳高',{a:'start',s:11,w:700,c:R})),
+cf:sv(66,bx(10,14,90,38,'違約 94.7%|被拒絕',{f:R,tc:'#fff',w:700})+ar(104,33,186,33)+tx(145,24,'改：準時繳款',{s:11,w:700})+tx(145,50,'只改做得到的',{s:10,c:MU})+bx(190,14,100,38,'違約 40.8%|核准',{f:GN,tc:'#fff',w:700})),
+causal:sv(96,bx(110,6,80,28,'天氣熱',{f:AM,w:700})+ar(130,36,60,62)+ar(170,36,240,62)+bx(10,64,100,28,'冰淇淋賣得多')+bx(190,64,100,28,'溺水的人多')+ln(112,78,188,78,MU,1.5,1)+tx(150,70,'只是一起出現',{s:10,c:MU})),
+drift:sv(70,tx(75,12,'訓練時',{s:11,w:700})+tx(225,12,'上線後',{s:11,w:700})+[2,5,8,5,2].map((h,i)=>`<rect x="${30+i*18}" y="${60-h*5}" width="14" height="${h*5}" style="fill:var(--blue)"/>`).join('')+[1,2,4,7,8].map((h,i)=>`<rect x="${180+i*18}" y="${60-h*5}" width="14" height="${h*5}" style="fill:var(--green)"/>`).join('')+ln(20,60,280,60,MU)),
+cov:sv(70,tx(75,12,'訓練時的年齡',{s:11,w:700})+tx(225,12,'上線後：變年輕',{s:11,w:700})+[2,5,8,5,2].map((h,i)=>`<rect x="${30+i*18}" y="${60-h*5}" width="14" height="${h*5}" style="fill:var(--blue)"/>`).join('')+[8,7,4,2,1].map((h,i)=>`<rect x="${180+i*18}" y="${60-h*5}" width="14" height="${h*5}" style="fill:var(--green)"/>`).join('')+ln(20,60,280,60,MU)),
+concept:sv(76,tx(75,12,'以前',{s:11,w:700})+tx(225,12,'景氣變差後',{s:11,w:700})+[0,1].map(k=>Array.from({length:10},(_,i)=>`<circle cx="${22+k*150+(i%5)*24}" cy="${28+Math.floor(i/5)*22}" r="8" style="fill:${i<(k?3:2)?R:BL}"/>`).join('')).join('')+tx(150,74,'同樣的人，違約的人卻變多（紅）',{s:11,c:MU})),
+psi:sv(76,[[3,6,8,5,3],[3,5,8,6,3]].map((a,k)=>a.map((h,i)=>`<rect x="${40+i*46+k*16}" y="${60-h*6}" width="14" height="${h*6}" style="fill:${k?GN:BL}"/>`).join('')).join('')+ln(30,60,280,60,MU)+tx(150,74,'每一格比一比：藍是以前，綠是現在',{s:11,c:MU})),
+sig:sv(98,`<path d="M20,60 C90,60 110,10 150,10 C190,10 210,60 280,60" style="fill:none;stroke:var(--blue);stroke-width:3"/><path d="M24,60 C94,60 114,10 154,10 C194,10 214,60 284,60" style="fill:none;stroke:var(--green);stroke-width:3;stroke-dasharray:5 3"/>`+tx(150,78,'兩批資料幾乎一模一樣',{s:11,w:700})+tx(150,94,'資料夠多，統計還是說「顯著」',{s:10,c:MU})),
+fatigue:sv(56,Array.from({length:9},(_,i)=>tx(20+i*28,30,i===6?'🚨':'🔔',{s:20})).join('')+tx(150,50,'一直響，真正的那一個（🚨）就被忽略了',{s:11,c:MU})),
+pit:sv(86,(()=>{let s=ln(10,40,290,40,MU,2);for(let m=1;m<=9;m++){const x=10+m*30-15;s+=`<circle cx="${x}" cy="40" r="5" style="fill:${m<=3?GN:m===9?AM:MU}"/>`+tx(x,58,m,{s:10,c:MU})}s+=ln(100,12,100,66,R,2,1)+tx(100,10,'預測在第 3 月',{s:11,c:R,w:700})+tx(55,80,'✅ 只能拿這幾個',{s:11,c:GN,w:700})+tx(265,80,'❌ 現在的值',{s:11,c:'#b07a00',w:700});return s})()),
+skew:sv(84,bx(10,6,90,28,'訓練時')+ar(102,20,130,20)+bx(132,6,80,28,'程式 A 算')+ar(214,20,236,20)+bx(238,6,52,28,'值 = 3')+bx(10,48,90,28,'上線時')+ar(102,62,130,62)+bx(132,48,80,28,'程式 B 算')+ar(214,62,236,62)+bx(238,48,52,28,'值 = 2',{f:AM})+tx(264,44,'≠',{w:700,c:R,s:14})),
+fs:sv(84,bx(100,4,100,30,'一份欄位食譜',{f:GN,tc:'#fff',w:700})+ar(130,36,70,52)+ar(170,36,230,52)+bx(10,54,120,28,'訓練：用歷史版本')+bx(170,54,120,28,'上線：用最新值'))
+};
+D.test=D.train;
 
 // ---------- 卡片 ----------
 const CH={a:['紅線：偷看答案','var(--red)'],b:['藍線：為什麼這樣判斷','var(--blue)'],c:['綠線：上線之後','var(--green)'],z:['總複習','var(--ink)']};
@@ -495,13 +544,14 @@ toc.onclick=e=>{const b=e.target.closest('.it');if(b){$('toc').classList.remove(
 
 // 名詞說明
 let lastFocus=null,anchor=null;
-function place(){if(!anchor)return;const sh=$('sheet'),r=anchor.getBoundingClientRect(),w=sh.offsetWidth,h=sh.offsetHeight,topBar=document.querySelector('.top').getBoundingClientRect().bottom;
- const cx=r.left+r.width/2,left=Math.max(12,Math.min(innerWidth-w-12,cx-w/2));let top=r.top-h-12,below=false;
- if(top<topBar+6){top=r.bottom+12;below=true}
+function place(){if(!anchor)return;const sh=$('sheet'),si=$('shIn');si.style.maxHeight='';const r=anchor.getBoundingClientRect(),w=sh.offsetWidth,topBar=document.querySelector('.top').getBoundingClientRect().bottom,footTop=document.querySelector('.foot').getBoundingClientRect().top;
+ const up=r.top-topBar-18,down=footTop-r.bottom-18;let h=sh.offsetHeight,below;
+ if(h<=up)below=false;else if(h<=down)below=true;else{below=down>up;si.style.maxHeight=Math.max(120,(below?down:up)-28)+'px';h=sh.offsetHeight;}
+ const cx=r.left+r.width/2,left=Math.max(12,Math.min(innerWidth-w-12,cx-w/2)),top=below?r.bottom+12:r.top-h-12;
  sh.style.left=left+'px';sh.style.top=top+'px';sh.classList.toggle('below',below);$('shA').style.left=Math.max(14,Math.min(w-14,cx-left))+'px';}
 function openSheet(k,el){const g=G[k];if(!g)return;lastFocus=document.activeElement;anchor=el||null;
  const col=el?getComputedStyle(el).getPropertyValue('--c').trim():'';$('sheet').style.setProperty('--c',col||'var(--ink)');
- $('shT').textContent=g[0];$('shB').innerHTML=`<p style="margin:0">${g[1]}</p>`+(g[2]?`<div class="ex"><b>例子：</b>${g[2]}</div>`:'');
+ $('shT').textContent=g[0];$('shB').innerHTML=`<p style="margin:0">${g[1]}</p>`+(D[k]||'')+(g[2]?`<div class="ex"><b>例子：</b>${g[2]}</div>`:'');
  $('shade').style.display='block';$('sheet').classList.add('show');place();$('shX').focus({preventScroll:true});}
 function closeSheet(){$('shade').style.display='none';$('sheet').classList.remove('show');anchor=null;if(lastFocus)lastFocus.focus({preventScroll:true});}
 addEventListener('scroll',place,{passive:true});addEventListener('resize',place);
