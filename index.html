@@ -114,14 +114,16 @@ input[type=range]{width:100%;accent-color:var(--c);min-height:36px}
 #toc h3 i{width:16px;height:16px;border-radius:50%;border:4px solid var(--c)}
 #toc button.it{display:block;width:100%;text-align:left;background:var(--soft);border:0;border-radius:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer;min-height:44px}
 #toc button.it:hover,#toc button.it:focus-visible{outline:2px solid var(--c)}
-#shade{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.35);display:none}
-#sheet{position:fixed;left:50%;bottom:0;z-index:31;width:min(620px,100%);transform:translate(-50%,105%);transition:transform .25s;background:var(--bg);border:1px solid var(--rule);border-radius:16px 16px 0 0;padding:18px 20px 26px;box-shadow:0 -8px 30px rgb(0 0 0/.25)}
-#sheet.show{transform:translate(-50%,0)}
-#sheet h3{margin:0 0 8px;font-size:20px;padding-right:44px}
-#sheet .ex{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:8px}
-#sheet .x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:2px solid var(--rule);background:var(--bg);cursor:pointer;font-size:18px}
+#shade{position:fixed;inset:0;z-index:30;background:transparent;display:none}
+#sheet{position:fixed;z-index:31;left:12px;top:12px;width:min(340px,calc(100vw - 24px));display:none;background:var(--bg);border:2px solid var(--c,var(--ink));border-radius:12px;padding:12px 14px 14px;box-shadow:0 10px 30px rgb(0 0 0/.28);font-size:15px;line-height:1.6}
+#sheet.show{display:block}
+#sheet h3{margin:0 0 6px;font-size:17px;padding-right:36px;line-height:1.35}
+#sheet .ex{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+#sheet .x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:2px solid var(--rule);background:var(--bg);cursor:pointer;font-size:15px;line-height:1}
+#shA{position:absolute;width:14px;height:14px;background:var(--bg);border:2px solid var(--c,var(--ink));transform:rotate(45deg);margin-left:-7px;bottom:-9px;border-top:0;border-left:0}
+#sheet.below #shA{bottom:auto;top:-9px;border:2px solid var(--c,var(--ink));border-right:0;border-bottom:0}
 @media(max-width:560px){.cols{grid-template-columns:1fr}.hb{grid-template-columns:minmax(0,1fr) 4.2em}.hb>span:first-child{grid-column:1/-1}.big{font-size:28px}}
-@media(prefers-reduced-motion:reduce){.meter i,#sheet,.steps li{transition:none}}
+@media(prefers-reduced-motion:reduce){.meter i,.steps li{transition:none}}
 </style>
 </head>
 <body>
@@ -141,7 +143,7 @@ input[type=range]{width:100%;accent-color:var(--c);min-height:36px}
 
 <div id="toc" role="dialog" aria-label="目錄"><div class="in"></div></div>
 <div id="shade"></div>
-<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x" id="shX" aria-label="關閉">✕</button><h3 id="shT"></h3><div id="shB"></div></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x" id="shX" aria-label="關閉">✕</button><h3 id="shT"></h3><div id="shB"></div><i id="shA"></i></div>
 
 <script>
 {
@@ -456,7 +458,7 @@ q:null});
 
 // ---------- 畫面 ----------
 let cur=0;
-function bindT(b){b.onclick=()=>openSheet(b.dataset.k)}
+function bindT(b){b.onclick=()=>openSheet(b.dataset.k,b)}
 function render(i){
  cur=Math.max(0,Math.min(C.length-1,i));const c=C[cur],[chn,col]=CH[c.ch];
  const el=$('card');el.style.setProperty('--c',col);document.querySelector('.foot').style.setProperty('--c',col);
@@ -492,10 +494,18 @@ $('tocBtn').onclick=()=>$('toc').classList.add('show');$('tocX').onclick=()=>$('
 toc.onclick=e=>{const b=e.target.closest('.it');if(b){$('toc').classList.remove('show');render(+b.dataset.k)}};
 
 // 名詞說明
-let lastFocus=null;
-function openSheet(k){const g=G[k];if(!g)return;lastFocus=document.activeElement;$('shT').textContent=g[0];$('shB').innerHTML=`<p style="margin:0">${g[1]}</p>`+(g[2]?`<div class="ex"><b>例子：</b>${g[2]}</div>`:'');
- $('shade').style.display='block';$('sheet').classList.add('show');$('shX').focus();}
-function closeSheet(){$('shade').style.display='none';$('sheet').classList.remove('show');if(lastFocus)lastFocus.focus();}
+let lastFocus=null,anchor=null;
+function place(){if(!anchor)return;const sh=$('sheet'),r=anchor.getBoundingClientRect(),w=sh.offsetWidth,h=sh.offsetHeight,topBar=document.querySelector('.top').getBoundingClientRect().bottom;
+ const cx=r.left+r.width/2,left=Math.max(12,Math.min(innerWidth-w-12,cx-w/2));let top=r.top-h-12,below=false;
+ if(top<topBar+6){top=r.bottom+12;below=true}
+ sh.style.left=left+'px';sh.style.top=top+'px';sh.classList.toggle('below',below);$('shA').style.left=Math.max(14,Math.min(w-14,cx-left))+'px';}
+function openSheet(k,el){const g=G[k];if(!g)return;lastFocus=document.activeElement;anchor=el||null;
+ const col=el?getComputedStyle(el).getPropertyValue('--c').trim():'';$('sheet').style.setProperty('--c',col||'var(--ink)');
+ $('shT').textContent=g[0];$('shB').innerHTML=`<p style="margin:0">${g[1]}</p>`+(g[2]?`<div class="ex"><b>例子：</b>${g[2]}</div>`:'');
+ $('shade').style.display='block';$('sheet').classList.add('show');place();$('shX').focus({preventScroll:true});}
+function closeSheet(){$('shade').style.display='none';$('sheet').classList.remove('show');anchor=null;if(lastFocus)lastFocus.focus({preventScroll:true});}
+addEventListener('scroll',place,{passive:true});addEventListener('resize',place);
+$('toc').addEventListener('scroll',place,{passive:true});
 $('shX').onclick=closeSheet;$('shade').onclick=closeSheet;
 
 let start=0;const h=parseInt(location.hash.slice(1));if(h>0)start=h-1;else{try{start=+localStorage.getItem('mlcards')||0}catch(e){}}
