@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>為什麼 AI 模型上線就破功：圖解導讀</title>
+<meta name="description" content="不用會寫程式也看得懂：資料洩漏、模型可解釋性（SHAP）、上線監控與時間點正確的合併。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE plain-language explainer for a general reader, calm and exact; every term gets an everyday analogy
+   IDEA a metro map: three lines (three notebooks), each station is one reading segment
+   PICTURE route map, glossary, then the "how much the score was inflated" dumbbell chart
+   COLOUR white ground, black ink, line red #e6261f, line blue #0a5cff, line green #00a05a, amber #ffb400 marks the leaked score
+   TYPE Figtree 800 + Noto Sans TC
+   LAYOUT laptop: title band, route map full width, finding chart; each station a band with text left and its own graphic right. phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);--rule:light-dark(#e3e6ea,#262c36);--soft:light-dark(#f4f6f8,#161b23);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--green:light-dark(#00a05a,#21c47c);--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Figtree,"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:900}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance;font-weight:900}
+h3{font-size:18px;margin:22px 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:var(--mute);max-width:66ch}
+.mute{color:var(--mute)}
+small,.small{font-size:13px}
+a{color:inherit}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+.nav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;border:2px solid var(--c);white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:var(--c);color:#fff;outline:none}
+.map{display:grid;gap:18px;margin-top:26px}
+.line{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;align-items:center}
+.lname{font-weight:800;font-size:15px;line-height:1.3}
+.lname span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.track{position:relative;display:flex;justify-content:space-between;gap:8px;padding:0 4px}
+.track::before{content:"";position:absolute;left:14px;right:14px;top:13px;height:8px;border-radius:4px;background:var(--c)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;flex:1 1 0;min-height:44px}
+.st i{width:34px;height:34px;border-radius:50%;background:var(--bg);border:6px solid var(--c);display:block;transition:transform .15s}
+.st:hover i,.st:focus-visible i{transform:scale(1.15)}
+.st:focus-visible{outline:none}
+.st b{font-size:14px;margin-top:6px;line-height:1.3}
+.st em{font-style:normal;font-size:13px;color:var(--mute);line-height:1.35}
+.chart{margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.row .lab{font-size:14px;line-height:1.35}
+.row .lab span{display:block;font-size:13px;color:var(--mute)}
+.bar{position:relative;height:30px}
+.bar::before{content:"";position:absolute;left:0;right:0;top:14px;height:2px;background:var(--rule)}
+.seg{position:absolute;top:12px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--amber) 55%,transparent)}
+.dot{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:3px solid var(--bg)}
+.dot.l{background:var(--amber);box-shadow:0 0 0 2px #111418}
+.dot.h{background:var(--c,var(--ink))}
+.ref{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--mute)}
+.val{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val b{color:#b07a00}
+:root[data-theme=dark] .val b{color:var(--amber)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .val b{color:var(--amber)}}
+.axis{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:12px;font-size:13px;color:var(--mute)}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:6px 0}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.stn{border-top:8px solid var(--c)}
+.stn .tag{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:8px}
+.stn .tag i{width:22px;height:22px;border-radius:50%;border:5px solid var(--c);display:inline-block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:14px}
+.panel{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.panel h3{margin-top:0}
+ul.pts{padding-left:1.2em;margin:0 0 12px}
+ul.pts li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hb .t{height:18px;background:var(--rule);border-radius:3px;overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--c)}
+.hb .t i.lk{background:var(--amber)}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.folds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:4px 0 10px}
+.folds i{height:16px;border-radius:2px;background:var(--rule)}
+.folds i.v{background:var(--amber)}
+.folds i.t{background:var(--c)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;font-size:14px}
+.flow div{border:2px solid var(--c);border-radius:8px;padding:8px 10px;background:var(--bg);flex:1 1 9em}
+.flow div b{display:block}
+.flow .arr{border:0;flex:0 0 auto;align-self:center;padding:0;font-weight:800;color:var(--c);background:none}
+.wf{font-size:14px}
+.wf .r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0}
+.wf .t{position:relative;height:20px}
+.wf .t i{position:absolute;top:0;bottom:0;border-radius:3px}
+.wf .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details{border:1px solid var(--rule);border-radius:8px;margin:8px 0;background:var(--bg)}
+summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:44px;list-style-position:inside}
+summary:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+details>div{padding:0 16px 14px;font-size:15px}
+.q{margin-top:22px}
+.q h3{display:flex;gap:8px;align-items:center}
+.warn{border-left:4px solid var(--amber);padding:8px 12px;background:var(--soft);font-size:14px;margin:12px 0}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:600px){.row,.axis{grid-template-columns:minmax(0,1fr) 6.5em}.row .lab{grid-column:1/-1}.axis div:first-child{display:none}.st b{font-size:13px}.st em{display:none}.hb{grid-template-columns:minmax(0,1fr) 4.5em}.hb span:first-child{grid-column:1/-1}table{font-size:13px}th,td{padding:6px 4px}.wf .r{grid-template-columns:minmax(0,1fr) 4.5em}.wf .r span:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.st i{transition:none}}
+.eg{border-left:6px solid var(--c);background:var(--soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:6px 0 4px;max-width:78ch}
+.eg b{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:16px}
+.gl div{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;font-size:15px}
+.gl b{display:block;font-size:16px;margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:20px">
+<div class="wrap">
+<h1>為什麼 AI 模型「模擬考滿分、<br>正式上場就破功」？</h1>
+<p class="lead">一頁圖解三件事：資料洩漏（模型偷看了答案）、可解釋性（模型為什麼這樣判斷）、上線監控（世界變了，模型知不知道）。不用會寫程式，也不用懂數學。整頁大多用同一個例子：<b>銀行想預測信用卡申請人以後會不會繳不出卡費</b>。</p>
+<p class="lead">下面是三條路線、八站，點一站就跳過去。每站讀 15 到 25 分鐘，最後有幾題「想一想」，答案收在折疊裡。</p>
+
+<div class="map" aria-label="閱讀路線圖">
+  <div class="line" style="--c:var(--red)">
+    <div class="lname">紅線：資料洩漏<span>模型偷看了答案</span></div>
+    <div class="track">
+      <a class="st" href="#a1"><i></i><b>偷看答案</b><em>什麼是洩漏</em></a>
+      <a class="st" href="#a2"><i></i><b>切資料的方法</b><em>時間、同一人、期末考</em></a>
+      <a class="st" href="#a3"><i></i><b>把常識變資料</b><em>特徵工程</em></a>
+    </div>
+  </div>
+  <div class="line" style="--c:var(--blue)">
+    <div class="lname">藍線：可解釋性<span>模型為什麼這樣判斷</span></div>
+    <div class="track">
+      <a class="st" href="#b1"><i></i><b>拆開一個預測</b><em>SHAP 的想法</em></a>
+      <a class="st" href="#b2"><i></i><b>讀懂三張圖</b><em>翻成白話</em></a>
+      <a class="st" href="#b3"><i></i><b>限制與其他工具</b><em>解釋不等於因果</em></a>
+    </div>
+  </div>
+  <div class="line" style="--c:var(--green)">
+    <div class="lname">綠線：上線之後<span>世界會變</span></div>
+    <div class="track">
+      <a class="st" href="#c1"><i></i><b>漂移監控</b><em>資料變了嗎</em></a>
+      <a class="st" href="#c2"><i></i><b>別拿到未來</b><em>時間點正確的合併</em></a>
+    </div>
+  </div>
+</div>
+</div>
+</header>
+
+<nav class="nav" aria-label="段落">
+  <a href="#words" style="--c:var(--ink)">先懂這些詞</a>
+  <a href="#overview" style="--c:var(--ink)">最重要的一張圖</a>
+  <a href="#a1" style="--c:var(--red)">偷看答案</a>
+  <a href="#a2" style="--c:var(--red)">切資料</a>
+  <a href="#a3" style="--c:var(--red)">特徵工程</a>
+  <a href="#b1" style="--c:var(--blue)">拆開預測</a>
+  <a href="#b2" style="--c:var(--blue)">讀圖</a>
+  <a href="#b3" style="--c:var(--blue)">限制</a>
+  <a href="#c1" style="--c:var(--green)">漂移</a>
+  <a href="#c2" style="--c:var(--green)">別拿到未來</a>
+</nav>
+
+<section class="band" id="words">
+<div class="wrap">
+<h2>先懂這八個詞，後面就看得懂</h2>
+<div class="gl">
+  <div><b>model(模型)</b>從過去的資料找出規律，再拿來猜新資料的程式。例如看過幾萬位客戶的紀錄後，猜新申請人會不會違約。</div>
+  <div><b>feature(特徵)</b>拿來做預測的資訊。例如額度、年齡、上個月有沒有遲繳。表格裡的一欄就是一個特徵。</div>
+  <div><b>label(標籤)</b>要預測的答案。例如「之後有沒有違約」。</div>
+  <div><b>訓練資料與測試資料</b>就像課本和期末考。模型用訓練資料學習，再用它<b>沒看過</b>的測試資料打分數，分數才有意義。</div>
+  <div><b>cross-validation(交叉驗證)</b>把資料分成 5 份，輪流拿 1 份當小考、其他 4 份當練習，考 5 次取平均。比只考一次可靠。</div>
+  <div><b>準確率與 AUC</b>都是模型的分數，<b>0.5 等於丟銅板亂猜，1.0 是全對</b>。AUC 看的是模型能不能把高風險的人排在低風險的人前面。</div>
+  <div><b>上線</b>模型真的拿去用在新客人身上。離線（上線前）的分數只是預估，上線後的表現才是真的。</div>
+  <div><b>資料洩漏</b>模型在練習時偷看到了「真正使用時拿不到的資訊」，所以分數虛高。這頁的主角。</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="overview">
+<div class="wrap">
+<h2>同一份資料、同一種模型，「偷看答案」的版本分數被灌得很誇張</h2>
+<p>每一列都是真的跑過的實驗。<b>黃點</b>是做錯時看到的分數，<b>彩色點</b>是做對時的分數。兩點之間的黃色區段就是灌水的部分，模型一上線就會消失。最誇張的一列，從 0.985 掉到 0.539，幾乎等於亂猜。</p>
+<div class="key"><span style="--k:var(--amber)">做錯時看到的分數</span><span style="--k:var(--red)">做對時的分數（真實水準）</span><span style="--k:transparent;border-left:2px dashed var(--mute);padding-left:6px">0.5＝丟銅板</span></div>
+<div class="chart" id="hero"></div>
+<p class="small mute" style="margin-top:10px">每一列在哪一站講，標在名稱下面。</p>
+</div>
+</section>
+
+<!-- ============ 紅線 1 ============ -->
+<section class="band stn" id="a1" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 1 站 · 約 20 分鐘</div>
+<h2>資料洩漏，就是模型偷看了答案</h2>
+<div class="eg"><b>生活比喻</b>一個學生考前拿到了考卷，模擬考考了 100 分。老師很高興，但正式考試換了題目，他就掉回原形。模型也一樣：練習時看到了不該看的資訊，分數就會好得不真實。</div>
+<div class="two">
+<div>
+<p><b>判斷有沒有洩漏，只要問一個問題：</b>「在真正要做預測的那一刻，我拿得到這個資訊嗎？」拿不到，就不能讓模型用。</p>
+<h3>第一種：先看過全部資料，才決定要準備什麼</h3>
+<p>實驗：100 個人，每人 1 萬欄<b>完全隨機的數字</b>，答案也是隨機給的。這種資料根本沒有規律可學，正常分數應該是 0.5。</p>
+<p>但如果先用<b>全部資料</b>挑出「跟答案最有關的 20 欄」，再去考試，準確率變成 <b>0.870</b>。改成每次只用練習的那一份資料來挑，就回到 <b>0.490</b>。這就像先偷看考卷，再決定要讀哪幾章。</p>
+<p>不是每次都這麼嚴重：另一個實驗在分資料前先把數字換算成同一個尺度，分數幾乎沒差（0.70762 對 0.70764）。<b>問題是你事前不知道會是哪一種</b>，所以規則只有一條：凡是會「從資料裡學東西」的步驟，都只能用訓練資料來做。</p>
+<h3>第二種：用了事後才有的資訊</h3>
+<p>銀行資料裡有一欄「催收電話次數」。這是客戶<b>已經違約之後</b>才會一直累積的。把它當成特徵，模型的分數從 0.776 跳到 0.964。測試資料也是從同一份歷史資料切出來的，所以考試時也抓不到，要到上線才會出事：新申請人根本還沒有催收紀錄。</p>
+<h3>第三種：把答案偷偷編進特徵裡</h3>
+<p>有一種常用技巧叫 target encoding(目標編碼)：把「分行代碼」這種類別，換成「這間分行客戶的平均違約率」。如果平均是用全部資料算的，每個人的數字裡就含有自己的答案。</p>
+<p>實驗用完全隨機的分行代碼（本來毫無意義）：做錯時練習分數 0.736，到測試掉回 0.489。正確做法是 out-of-fold(折外)：每個人的平均只用「別人」的資料來算。</p>
+</div>
+<div>
+<div class="panel">
+<h3>同一個作弊欄位，換一種算法，「重要程度」排名差很多</h3>
+<p class="small mute">「哪個欄位最重要」有不同的算法。這是「催收電話次數」這一欄的排名：</p>
+<div class="hb"><span>算「被用了幾次」（很多工具的預設）</span><div class="t"><i style="width:12.5%"></i></div><span class="v">第 8 名</span></div>
+<div class="hb"><span>算「幫了多少忙」</span><div class="t"><i class="lk" style="width:100%"></i></div><span class="v">第 1 名</span></div>
+<p class="small" style="margin-top:10px">這欄只有 0、1、2… 幾種值，模型用一兩次就夠了，所以「次數」很少。但光是它一欄，就貢獻了全部效果的 <b>76%</b>。<b>只看預設的排名，可能完全看不出有人在作弊。</b></p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>六種常見的洩漏</h3>
+<div class="scroll"><table>
+<thead><tr><th>類型</th><th>例子</th><th>在哪一站</th></tr></thead>
+<tbody>
+<tr><td>準備步驟</td><td>分資料前就先補缺值、換尺度、挑欄位</td><td>這站</td></tr>
+<tr><td>事後資訊</td><td>結果發生後才有的欄位</td><td>這站</td></tr>
+<tr><td>編碼</td><td>用含有自己答案的平均值</td><td>這站</td></tr>
+<tr><td>時間</td><td>用未來的資料預測過去</td><td>下一站</td></tr>
+<tr><td>同一個人</td><td>同一人同時出現在練習和考試</td><td>下一站</td></tr>
+<tr><td>挑模型</td><td>反覆用期末考來挑模型</td><td>下一站</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div>
+<div class="q" id="qa1"></div>
+</div>
+</section>
+
+<!-- ============ 紅線 2 ============ -->
+<section class="band stn" id="a2" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 2 站 · 約 20 分鐘</div>
+<h2>資料有時間順序、或同一個人有很多筆時，切法要跟著改</h2>
+<div class="eg"><b>生活比喻</b>如果期末考的題目就是練習題換個順序，考滿分也不代表學會了。要知道模型的真本事，考題必須和「真正上場時會遇到的狀況」一樣陌生。</div>
+<div class="two">
+<div>
+<h3>時間：不能用明天猜今天</h3>
+<p>實驗：一條隨機起伏的曲線（像股價），只給模型「今天是第幾天」，要它猜數值。日期本身其實猜不出隨機的起伏。</p>
+<p>但如果隨機挑幾天當考題，模型的分數幾乎完美（0.999，滿分是 1），因為考第 500 天時，它練習過第 499 天和第 501 天，抄鄰居就好。改成「用前面的日子練習、考後面的日子」，分數變成 −1.11，比「一律猜平均」（0 分）還差。這才是真實水準。</p>
+<h3>同一個人：不能讓模型「認人」</h3>
+<p>實驗：200 位病人、每人 10 筆紀錄，答案是隨機給的。隨機切分時準確率 0.985，因為同一位病人的紀錄同時出現在練習和考試，模型學會的是「認出這個人」。改成同一位病人只出現在其中一邊，就回到 0.539。醫療、電商、金融資料常常一個人有很多筆，這點特別重要。</p>
+<h3>挑模型：期末考只能考一次</h3>
+<p>實驗：試 60 種設定，每種都拿同一份 200 筆的考卷考，挑分數最高的那一種：0.900。拿 1 萬筆全新資料再考，只剩 0.854。同一份考卷考 60 次再挑最高的，挑到的不是最好的，是<b>運氣最好的</b>。正確做法：挑設定用交叉驗證，期末考留到最後只看一次。</p>
+<h3>把所有步驟綁成一條生產線</h3>
+<p>避免第一種洩漏最穩的方法，是把「補缺值、換尺度、轉換類別、模型」綁成一條 Pipeline(管線)。每次練習時，整條線只用那次的練習資料準備，不可能偷看考題。存檔時整條一起存，上線也不會漏掉步驟。實驗中 5 次小考平均 0.727、最後期末考 0.71，兩者很接近，代表分數沒有灌水。</p>
+</div>
+<div>
+<div class="panel">
+<h3>四種切法：黃色是考試、彩色是練習</h3>
+<div id="folds"></div>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>一條 Pipeline 長這樣</h3>
+<div class="flow">
+<div><b>原始資料</b>23 個欄位</div><span class="arr">→</span>
+<div><b>數字欄位（20 個）</b>補上缺值 → 換成同一個尺度</div>
+<div><b>類別欄位（3 個）</b>性別、學歷、婚姻 → 拆成「是／否」欄位</div><span class="arr">→</span>
+<div><b>模型</b>做出預測</div>
+</div>
+<p class="small" style="margin-top:10px">不同種類的欄位各走各的準備步驟，最後合在一起送進模型。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qa2"></div>
+</div>
+</section>
+
+<!-- ============ 紅線 3 ============ -->
+<section class="band stn" id="a3" style="--c:var(--red)">
+<div class="wrap">
+<div class="tag"><i></i>紅線第 3 站 · 約 25 分鐘</div>
+<h2>把常識變成欄位：特徵工程</h2>
+<div class="eg"><b>生活比喻</b>資深的授信人員不會只看「欠了多少錢」，還會看「欠的錢佔額度幾成」「最久拖過幾個月」。把這些經驗算成新的欄位交給模型，就是 feature engineering(特徵工程)。</div>
+<div class="two">
+<div>
+<h3>沒填，本身就是一種資訊</h3>
+<p>問卷上不肯填收入的人，本身就透露了一些事。實驗模擬「快違約的人比較常沒填最近一期繳款金額」：只把空格補成中間值，分數 0.729；另外加一欄「這格有沒有填」，升到 0.780。補值會把「沒填」和「剛好填了中間值」變成同一件事。前提是上線時也知道這格有沒有填。</p>
+<h3>類別怎麼變成數字</h3>
+<ul class="pts">
+<li>種類少、沒有順序（例如婚姻狀態）：拆成好幾個「是／否」欄位。</li>
+<li>有順序（例如學歷）：照順序給 1、2、3。</li>
+<li>種類非常多（例如幾千間分行）：換成該類別的平均值，但要用上一站說的「折外」算法，並讓人數少的類別往整體平均靠。</li>
+</ul>
+<h3>不是每種模型都需要換尺度</h3>
+<p>把收入、年齡換成同一個尺度，主要是給「畫直線」型的模型用的。決策樹這類模型只會問「大於還是小於某個值」，換尺度不會改變答案，所以不需要。</p>
+<h3>領域知識：對簡單模型幫最多</h3>
+<p>加上「額度使用率、繳款比例、最久延遲幾個月、遲繳了幾個月」四個新欄位後：簡單的模型從 0.726 升到 0.762；複雜的樹模型只從 0.780 升到 0.781。簡單模型自己算不出「比例」和「最大值」，複雜模型自己就湊得出來。</p>
+<h3>挑欄位，是為了簡化</h3>
+<p>故意加入 20 欄雜訊，三種常見的挑欄位方法都沒挑到雜訊，分數也都差不多（0.724 到 0.725）。資料夠多時，挑欄位主要是為了讓模型更簡單、更好維護。其中一種方法把「性別」挑了進去：能不能用，是法規和公司政策的決定，不是演算法的決定。</p>
+<h3>和時間有關的欄位</h3>
+<p>前幾天的值、過去一週的平均（<b>只能算到昨天為止</b>）、星期幾、一年中的季節位置。</p>
+</div>
+<div>
+<div class="panel">
+<h3>加上領域知識的欄位，分數升了多少</h3>
+<div id="dom"></div>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>預測每天的銷量：平均每天猜錯多少（越短越好）</h3>
+<div id="ts"></div>
+<p class="small" style="margin-top:8px">黃色那條是洩漏：「過去一週平均」不小心把<b>當天</b>也算進去了。誤差只從 2.82 降到 2.53，看起來就像「加了一個有用的欄位」。<b>洩漏不一定讓分數好到離譜</b>，幅度小的才最容易被放過。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qa3"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 1 ============ -->
+<section class="band stn" id="b1" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 1 站 · 約 20 分鐘</div>
+<h2>SHAP：把一個預測拆成「一般人的水準」加上「每個欄位各推了多少」</h2>
+<div class="eg"><b>生活比喻</b>一個團隊專案拿了獎金，要依每個人的貢獻公平分配。SHAP 用的就是這個分獎金的方法（來自賽局理論，叫 Shapley value(夏普利值)），只是把「獎金」換成「這個人的預測比一般人高出多少」，把「隊員」換成每個欄位。</div>
+<div class="two">
+<div>
+<h3>誰需要解釋、需要哪一種</h3>
+<ul class="pts">
+<li>申請人、客服問「我為什麼被拒絕」：要<b>這一個人</b>的理由。</li>
+<li>主管、法遵問「模型主要看什麼、有沒有用到不該用的欄位」：要<b>整體</b>的說明。</li>
+<li>做模型的人問「模型有沒有學到怪東西、有沒有偷看答案」：兩種都要，拿來抓錯。</li>
+</ul>
+<h3>「哪個欄位最重要」有三種算法，各有盲點</h3>
+<ul class="pts">
+<li><b>模型內建的排名</b>：只反映練習資料，而且不同算法排名可能差很多。「最近一期延遲幾個月」這欄，一種算法排第 1，另一種只排第 15。</li>
+<li><b>打亂法</b>：把一欄的值打亂，看分數掉多少，掉越多越重要。但如果有另一欄內容很像，它可以補位，重要程度就會被<b>稀釋</b>（右下圖）。</li>
+<li><b>SHAP</b>：可以看整體，也可以看單一個人，而且數字加起來剛好對得上。缺點是內容很像的欄位之間怎麼分功勞不太直覺，也不代表因果。</li>
+</ul>
+<h3>正負號的意思</h3>
+<p>正的代表這個欄位讓這個人的風險<b>比一般人高</b>，負的代表比一般人低。全部加起來，剛好等於「這個人的預測」減掉「一般人的預測」。</p>
+<div class="warn">右圖的數字是模型內部的「風險分數」，最後才換算成機率。換算不是等比例的，所以不能說「這欄讓違約機率增加 0.28」。對外說明時只講方向和哪個影響最大。</div>
+</div>
+<div>
+<div class="panel">
+<h3>風險最高的那位申請人，被拆成這樣</h3>
+<div class="wf" id="wf"></div>
+<p class="small" style="margin-top:8px">起點是一般人的分數 −1.62，換算成違約機率是 16.5%。一路加上去，這位申請人是 2.89，換算成 <b>94.7%</b>，和模型直接給的答案一樣。</p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>把同一欄複製一份，「打亂法」的重要程度被稀釋了</h3>
+<div id="dil"></div>
+<p class="small" style="margin-top:8px">兩欄加起來 0.042，連原本 0.081 的一半都不到。SHAP 則是把功勞平分給兩欄（0.237 加 0.285，接近原本的 0.500），但單看任何一欄，同樣會低估它。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qb1"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 2 ============ -->
+<section class="band stn" id="b2" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 2 站 · 約 20 分鐘</div>
+<h2>三張圖各回答一個問題，最後要翻成一般人聽得懂的話</h2>
+<div class="two">
+<div>
+<h3>第一張：蜂群圖，看整體和方向</h3>
+<p>每一列是一個欄位，每一個點是一個人。點越往右，代表這個欄位讓他的風險越高；紅色代表這個欄位的值大，藍色代表小。「最近一期延遲幾個月」最右邊是一整排紅點：延遲越久，風險越高。「信用額度」的紅點在左邊：額度越高，風險越低。</p>
+<h3>第二張：關係圖，看關係是什麼形狀</h3>
+<p>「最近一期延遲幾個月」不是一直線慢慢變危險，而是<b>跨過門檻突然變危險</b>（右圖）。延遲 3 個月以上的人很少（77、18、8 人），平均值不穩，不要過度解讀。簡單的直線型模型很難抓到這種「突然跳上去」的關係。</p>
+<h3>第三張：瀑布圖，看單一個人，再翻成白話</h3>
+<p>挑出把風險推高最多的前幾個欄位，各套一句說明：</p>
+<div class="panel small" style="background:var(--bg)">模型估計違約機率 94.7%，主要原因：<br>1. 最近一期的帳單延遲繳款 3 個月<br>2. 三個月前那期只繳了 0 元<br>3. 五個月前的帳單延遲繳款 2 個月</div>
+<p style="margin-top:12px">給申請人的版本要<b>告訴他可以怎麼做</b>（例如「連續準時繳款幾個月後再申請」），而且不能出現法規禁止使用的因素。</p>
+<h3>用 SHAP 抓作弊</h3>
+<p>把紅線那個「催收電話次數」放回模型：它一欄就佔了全部影響的 <b>54.7%</b>，是第 2 名的 <b>5.7 倍</b>。經驗法則：某個欄位比第二名大好幾倍，業務上又說不出道理，先懷疑洩漏。</p>
+</div>
+<div>
+<div class="panel">
+<h3>「最近一期延遲幾個月」每一種情況的平均影響</h3>
+<div id="dep"></div>
+<p class="small" style="margin-top:8px">往右（紅）是風險變高，往左（藍）是變低。<b>延遲 2 個月時一口氣跳到 +1.87。</b></p>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>放進作弊欄位後，各欄位佔全部影響的比例</h3>
+<div class="hb" style="--c:var(--blue)"><span>催收電話次數</span><div class="t"><i class="lk" style="width:100%"></i></div><span class="v">54.7%</span></div>
+<div class="hb" style="--c:var(--blue)"><span>最近一期延遲（第 2 名）</span><div class="t"><i style="width:17.5%"></i></div><span class="v">約 9.6%</span></div>
+<p class="small" style="margin-top:8px">第 2 名的比例是用「5.7 倍」換算的大約值。</p>
+</div>
+</div>
+</div>
+<div class="q" id="qb2"></div>
+</div>
+</section>
+
+<!-- ============ 藍線 3 ============ -->
+<section class="band stn" id="b3" style="--c:var(--blue)">
+<div class="wrap">
+<div class="tag"><i></i>藍線第 3 站 · 約 25 分鐘</div>
+<h2>SHAP 解釋的是模型，不是真實世界</h2>
+<div class="eg"><b>生活比喻</b>冰淇淋賣得多的日子，溺水的人也多。模型會發現「冰淇淋銷量」很能預測溺水，SHAP 也會忠實地說它很重要。但禁賣冰淇淋救不了人，真正的原因是天氣熱。</div>
+<div class="two">
+<div>
+<h3>四個限制</h3>
+<ul class="pts">
+<li><b>不等於因果。</b>催收電話在模型裡極重要，但打電話不會讓人違約，是違約之後才打電話。</li>
+<li><b>模型學錯了，SHAP 會照實解釋錯的東西。</b>這反而是優點，可以拿來抓錯。</li>
+<li>內容很像的欄位，要當成一組來看。</li>
+<li>決策樹類的模型算得很快；其他模型可能慢上千倍。</li>
+</ul>
+<h3>另外五種解釋工具</h3>
+<div class="scroll"><table>
+<thead><tr><th>工具</th><th>回答的問題</th><th>要小心的地方</th></tr></thead>
+<tbody>
+<tr><td>PDP(部分相依圖)</td><td>如果所有人的某欄都改成同一個值，平均預測會變多少</td><td>欄位彼此相關時，會造出現實中不存在的人</td></tr>
+<tr><td>ICE(個別條件期望)</td><td>同上，但每個人各畫一條線</td><td>線太多不好讀</td></tr>
+<tr><td>ALE(累積局部效應)</td><td>只在每一小段附近輕輕移動再累加</td><td>不好向一般人解釋</td></tr>
+<tr><td>LIME</td><td>在這個人附近造一些假資料，用簡單模型模仿</td><td>每次跑結果可能不同</td></tr>
+<tr><td>counterfactual(反事實解釋)</td><td>最少要改哪些地方，結果才會翻過來</td><td>答案不只一組，要限制只能改做得到的事</td></tr>
+</tbody></table></div>
+<h3>三個值得記住的例子</h3>
+<ul class="pts">
+<li><b>平均會蓋掉少數人</b>：把額度從 5 萬提高到 50 萬，平均風險下降，但有 10% 的人反而升高。只畫平均的 PDP 會把這些人蓋掉，ICE 才看得到。</li>
+<li><b>造出不存在的人</b>：本期帳單和上期帳單幾乎同步（相關係數 0.952）。真實資料裡「本期是上期 3 倍以上」的人只有 6.2%，PDP 硬改數值後變成 <b>76.4%</b>，大多是現實中不存在的組合。</li>
+<li><b>不同工具回答不同問題</b>：同一位申請人，SHAP 認為最重要的前 5 名裡沒有「本期帳單金額」，LIME 卻每次都把它排第一。SHAP 問的是「和一般人比，差在哪」，LIME 問的是「在他附近動一動，哪個欄位影響最大」。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>反事實解釋：改 9 個地方，違約機率從 94.7% 降到 40.8%</h3>
+<div id="cf"></div>
+<p class="small" style="margin-top:8px">第 7 步把延遲從 3 個月改成 2 個月，機率完全沒變；下一步改成 1 個月，才降了 20 個百分點。樹模型的預測是一階一階跳的，不是平滑的。</p>
+</div>
+<div class="warn">錯誤示範：如果允許改年齡和額度，演算法會建議「年輕 5 歲」和「額度提高到 30 萬」。數學上都有效，但申請人做不到（額度是銀行決定的）。另外，過去的繳款紀錄也改不了，對申請人應該說成「接下來幾期準時繳款」。</div>
+</div>
+</div>
+<div class="q" id="qb3"></div>
+</div>
+</section>
+
+<!-- ============ 綠線 1 ============ -->
+<section class="band stn" id="c1" style="--c:var(--green)">
+<div class="wrap">
+<div class="tag"><i></i>綠線第 1 站 · 約 15 分鐘</div>
+<h2>上線之後世界會變，而且有一種變化，光看資料看不出來</h2>
+<div class="eg"><b>生活比喻</b>一家店的熱銷預測，是用疫情前的客人訓練的。客人換了一批（例如變年輕），你看得出來；但如果客人還是同一批，只是景氣變差、大家不再花錢，從客人的資料上完全看不出異狀，要等營業額出來才知道預測錯了。</div>
+<div class="two">
+<div>
+<h3>三種 drift(漂移)</h3>
+<div class="scroll"><table>
+<thead><tr><th>類型</th><th>什麼變了</th><th>不等答案能發現嗎</th></tr></thead>
+<tbody>
+<tr><td>客人變了</td><td>進來的資料分布變了，但規則沒變</td><td>能</td></tr>
+<tr><td>比例變了</td><td>違約的人整體變多或變少</td><td>部分可以</td></tr>
+<tr><td>規則變了</td><td>同樣的人，結果卻不一樣了</td><td><b>不能</b>，要等答案回來</td></tr>
+</tbody></table></div>
+<h3>PSI：比較兩批資料差多少的尺</h3>
+<p>PSI(族群穩定度指標) 把原本的資料切成 10 格，看新資料落在每一格的比例跟原本差多少。業界經驗：<b>小於 0.1 算穩定、0.1 到 0.25 要注意、大於 0.25 是明顯改變</b>。</p>
+<h3>為什麼不能只看「統計上顯不顯著」</h3>
+<p>資料量很大時，再小的差異都會被判定為「顯著」。實驗中讓「每個人老 1 歲」，這對信用風險幾乎沒影響（PSI 只有 0.028），統計檢定卻說差異極其顯著。如果每天都照這種標準發警報，大家很快就會麻木，真正的警報反而沒人理。要看差異<b>有多大</b>，不是有沒有。</p>
+<h3>答案要好幾個月才回來時，先看什麼</h3>
+<ul class="pts">
+<li>資料品質：空格比例、格式、數值範圍。很多「漂移」其實是上游的錯誤，例如單位從元改成千元。</li>
+<li>進來的資料分布（用 PSI 這類工具）。</li>
+<li>模型輸出的分布，例如核准率突然從 70% 變 50%。</li>
+<li>比較早知道的替代指標，例如第一期有沒有準時繳款。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>三批上線資料的監控結果</h3>
+<div class="scroll"><table>
+<thead><tr><th>批次</th><th class="n">明顯改變的欄位</th><th class="n">實際違約率</th><th class="n">模型分數</th></tr></thead>
+<tbody>
+<tr><td>1 沒有變化</td><td class="n">0 個</td><td class="n">20.8%</td><td class="n">0.770</td></tr>
+<tr><td>2 客人變年輕</td><td class="n">2 個</td><td class="n">21.6%</td><td class="n">0.786</td></tr>
+<tr><td>3 景氣變差</td><td class="n">0 個</td><td class="n">31.3%</td><td class="n">0.653</td></tr>
+</tbody></table></div>
+<ul class="pts small" style="margin-top:12px">
+<li>批次 2：年齡的 PSI 高達 5.07，警報響了，但模型分數沒有變差。<b>資料變了，不代表模型壞了。</b></li>
+<li>批次 3：每一欄的 PSI 都和批次 1 一樣，模型預測的違約率也一樣是 21.5%，實際卻是 31.3%，分數掉到 0.653。<b>只看進來的資料，完全沒發現問題。</b></li>
+</ul>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>警報響了之後的順序</h3>
+<div class="flow" style="--c:var(--green)">
+<div><b>1</b>先查是不是資料流程出錯</div><span class="arr">→</span>
+<div><b>2</b>確認模型表現是不是真的變差</div><span class="arr">→</span>
+<div><b>3</b>再決定要不要重新訓練</div>
+</div>
+</div>
+</div>
+</div>
+<div class="q" id="qc1"></div>
+</div>
+</section>
+
+<!-- ============ 綠線 2 ============ -->
+<section class="band stn" id="c2" style="--c:var(--green)">
+<div class="wrap">
+<div class="tag"><i></i>綠線第 2 站 · 約 15 分鐘</div>
+<h2>合併資料時，每一筆只能拿「當時已經知道」的值</h2>
+<div class="eg"><b>生活比喻</b>你在研究「去年一月哪些客人會流失」，翻的卻是<b>今天</b>的客戶資料，裡面早就記著「已解約」。這樣研究出來的規律當然很準，但去年一月的你，根本看不到這些資訊。</div>
+<div class="two">
+<div>
+<p>公司的資料通常散在好幾張表：申請紀錄一張、繳款紀錄一張、帳戶狀態一張。做模型時要用客戶編號把它們合併成一張大表。最常見、也最難發現的洩漏，就是<b>合併時拿到了那個時間點之後才有的值</b>。</p>
+<h3>例子</h3>
+<p>要預測「未來 6 個月會不會違約」，其中一欄是「最近 3 個月遲繳了幾次」，每個月更新。客戶違約後，遲繳次數會暴增。如果直接拿客戶編號去合併「資料庫裡現在的值」，模型等於看到了違約之後的資料。</p>
+<h3>point-in-time join(時間點正確的合併)</h3>
+<p>每一筆資料只合併「那個時間點以前」最新的值。資料庫和常用的資料分析工具都做得到，做法就是在合併時多加一個條件：欄位的時間不能晚於這筆資料的時間，再取最新的一筆。</p>
+<h3>上線分數比上線前差很多，常見的三個原因</h3>
+<ul class="pts">
+<li>訓練時用了未來的資料（就是這個例子）。</li>
+<li>訓練和上線用了兩套不同的程式來算同一個欄位，細節對不上，例如空格的處理方式不同。</li>
+<li>資料有延遲：資料庫隔天才更新，訓練時卻用了當天的值，上線時其實還拿不到。</li>
+</ul>
+<p>這個現象叫 training-serving skew(訓練與上線不一致)。</p>
+<h3>Feature store(特徵庫)：像中央廚房</h3>
+<ul class="pts">
+<li>每個欄位只寫一份「食譜」，訓練和上線都用它，不會有兩套算法。</li>
+<li>保存每個欄位的歷史版本，產生訓練資料時自動做時間點正確的合併。</li>
+<li>另外放一份最新值，上線時幾毫秒就拿得到。</li>
+<li>記錄每個值是什麼時候的、多久以後算過期，太舊就不用。</li>
+</ul>
+</div>
+<div>
+<div class="panel">
+<h3>上線前的分數，和上線後的真實分數</h3>
+<div class="key"><span style="--k:var(--amber)">上線前驗證</span><span style="--k:var(--green)">上線後真實表現</span></div>
+<div id="pit"></div>
+<ul class="pts small" style="margin-top:12px">
+<li>做錯的模型預測平均違約率只有 0.4%，實際是 9.1%；做對的模型預測 10.4%，接近實際。</li>
+<li>做錯的模型幾乎只靠「遲繳次數」這一欄，真正有用的「額度使用率」被忽略。做對的模型剛好相反。</li>
+</ul>
+</div>
+<div class="panel" style="margin-top:14px">
+<h3>每一筆拿的值，時間都不能晚於那筆資料的時間</h3>
+<div id="tl"></div>
+</div>
+</div>
+</div>
+<div class="q" id="qc2"></div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>頁面上的數字都來自實際執行過的練習程式，用的是公開的信用卡違約資料集和幾組模擬資料。有兩處不是程式直接印出的：「第 2 名約 9.6%」是換算的大約值，「客戶 A」那張時間表是示意，數字是假的。</p>
+<p>這頁只講觀念，不教寫程式。想動手做的話，可以搜尋 scikit-learn 的 Pipeline、SHAP 套件、Evidently 這類漂移監控工具、Feast 這類特徵庫。</p>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pct=(v,a,b)=>((v-a)/(b-a)*100).toFixed(2);
+
+// 最重要的一張圖
+const hero=[
+ ['先看過全部資料才挑欄位','準確率 · 紅線第 1 站',.870,.490,'var(--red)'],
+ ['用了事後才有的「催收電話次數」','AUC · 紅線第 1 站',.9644,.7762,'var(--red)'],
+ ['平均值裡含有自己的答案','AUC · 紅線第 1 站',.736,.497,'var(--red)'],
+ ['同一位病人同時在練習和考試','準確率 · 紅線第 2 站',.985,.539,'var(--red)'],
+ ['同一份考卷反覆挑模型','準確率 · 紅線第 2 站',.900,.854,'var(--red)'],
+ ['合併時拿了「現在」的值','AUC，上線前 vs 上線後 · 綠線第 2 站',.937,.609,'var(--green)']
+];
+const A=.4,B=1;
+$('hero').innerHTML=hero.map(([n,s,l,h,c])=>{
+ const lo=Math.min(l,h),hi=Math.max(l,h);
+ return `<div class="row" style="--c:${c}"><div class="lab">${n}<span>${s}</span></div><div class="bar"><span class="ref" style="left:${pct(.5,A,B)}%"></span><span class="seg" style="left:${pct(lo,A,B)}%;width:${(pct(hi,A,B)-pct(lo,A,B)).toFixed(2)}%"></span><span class="dot h" style="left:${pct(h,A,B)}%"></span><span class="dot l" style="left:${pct(l,A,B)}%"></span></div><div class="val"><b>${l.toFixed(3)}</b> → ${h.toFixed(3)}</div></div>`}).join('')+
+ `<div class="axis"><div></div><div><span>0.4</span><span>0.5</span><span>0.6</span><span>0.7</span><span>0.8</span><span>0.9</span><span>1.0</span></div><div></div></div>`;
+
+// 四種切法
+const F=[
+ ['隨機分 5 份','每筆資料彼此無關時',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['隨機分 5 份，但每份的違約比例一樣','要預測的情況很少見時（例如違約只佔 2 成）',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['同一個人只會在同一份','一個人有很多筆紀錄時',k=>Array.from({length:5},(_,i)=>i===k?'v':'t')],
+ ['練習永遠在考試之前','有時間順序、要預測未來時',k=>Array.from({length:5},(_,i)=>i<k+1?'t':(i===k+1?'v':''))]
+];
+$('folds').innerHTML=F.map(([n,w,g])=>`<p class="small" style="margin:10px 0 4px"><b>${n}</b>　<span class="mute">${w}</span></p>`+
+ [0,1,2].map(k=>`<div class="folds">${g(k).map(x=>`<i class="${x}"></i>`).join('')}</div>`).join('')).join('')+
+ '<p class="small mute" style="margin-top:8px">每一排是一次考試，這裡只畫前 3 次。最後一種的空白格是「還沒發生的未來」，那一次不用。</p>';
+
+// 長條圖
+const hbar=(rows,max,c)=>rows.map(([n,v,lk,txt])=>`<div class="hb" style="--c:${c}"><span>${n}</span><div class="t"><i class="${lk?'lk':''}" style="width:${(v/max*100).toFixed(1)}%"></i></div><span class="v">${txt??v}</span></div>`).join('');
+const zoom=v=>((v-.70)/(.80-.70));
+$('dom').innerHTML=hbar([
+ ['簡單模型・原本 23 欄',zoom(.7261),0,'0.726'],['簡單模型・加 4 個新欄位',zoom(.7617),0,'0.762'],
+ ['樹模型・原本 23 欄',zoom(.7798),0,'0.780'],['樹模型・加 4 個新欄位',zoom(.7806),0,'0.781']
+],1,'var(--red)')+'<p class="small mute" style="margin-top:6px">長條從 0.70 開始畫，把差距放大。</p>';
+$('ts').innerHTML=hbar([
+ ['星期、日期直接當數字',7.14],['改成「星期幾」和「季節」的欄位',5.19],['再加昨天、上週的銷量和過去一週平均',2.82],['錯誤：過去一週平均含了當天',2.53,1]
+],7.14,'var(--red)');
+
+// 瀑布圖
+const wf=[['起點：一般人',-1.6226,'b'],['最近一期延遲 3 個月',2.03],['三個月前那期繳 0 元',.28],['五個月前延遲 2 個月',.26],['其他 20 個欄位合計',4.5135-2.57],['這位申請人',2.8909,'e']];
+{let cur=0;const lo=-2,hi=3.2;const P=v=>((v-lo)/(hi-lo)*100);
+ $('wf').innerHTML=wf.map(([n,v,t])=>{let a,b,col;
+  if(t==='b'){a=Math.min(0,v);b=Math.max(0,v);cur=v;col='var(--mute)'}
+  else if(t==='e'){a=Math.min(0,v);b=Math.max(0,v);col='var(--blue)'}
+  else{a=cur;b=cur+v;cur=b;col='var(--red)'}
+  return `<div class="r"><span>${n}</span><div class="t"><i style="left:${P(a).toFixed(1)}%;width:${(P(b)-P(a)).toFixed(1)}%;background:${col}"></i></div><span class="v">${t?v.toFixed(2):'+'+v.toFixed(2)}</span></div>`}).join('');}
+
+// 稀釋
+$('dil').innerHTML=hbar([['原本：最近一期延遲',.0806,0,'0.081'],['複製後：原本那欄',.0277,0,'0.028'],['複製後：複製的那欄',.0141,0,'0.014']],.0806,'var(--blue)');
+
+// 關係圖
+const lab={'-2':'沒有消費','-1':'準時繳清','0':'只繳最低金額','1':'延遲 1 個月','2':'延遲 2 個月','3':'延遲 3 個月','4':'延遲 4 個月','5':'延遲 5 個月'};
+const dep=[[-2,-.329,561],[-1,-.265,1159],[0,-.383,2956],[1,.315,688],[2,1.868,529],[3,1.722,77],[4,1.378,18],[5,1.278,8]];
+{const lo=-.5,hi=2,P=v=>((v-lo)/(hi-lo)*100),z=P(0);
+ $('dep').innerHTML=dep.map(([k,m,c])=>{const a=Math.min(z,P(m)),b=Math.max(z,P(m));
+  return `<div class="wf"><div class="r"><span>${lab[k]}<span class="mute small">（${c} 人）</span></span><div class="t"><i style="left:${a.toFixed(1)}%;width:${(b-a).toFixed(1)}%;background:${m>0?'var(--red)':'var(--blue)'};opacity:${c<100?.45:1}"></i></div><span class="v">${m>0?'+':''}${m.toFixed(2)}</span></div></div>`}).join('')+'<p class="small mute" style="margin-top:4px">淡色：人數不到 100，平均值不穩。</p>';}
+
+// 反事實
+const cf=[['起點',94.7],['三個月前那期 0 → 5,000 元',90.2],['六個月前那期 0 → 5,000 元',82.4],['兩個月前延遲 2 → 1 個月',81.1],['三個月前那期 → 10,000 元',80.7],['三個月前那期 → 15,000 元',72.7],['三個月前那期 → 20,000 元',70.9],['最近一期延遲 3 → 2 個月',70.9],['最近一期延遲 2 → 1 個月',50.3],['最近一期改成準時',40.8]];
+$('cf').innerHTML=cf.map(([n,v],i)=>`<div class="hb" style="--c:var(--blue)"><span>${i?'第 '+i+' 步・':''}${n}</span><div class="t" style="position:relative"><i style="width:${v}%;${v>=50?'':'background:var(--green)'}"></i><b style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--ink)"></b></div><span class="v">${v}%</span></div>`).join('')+'<p class="small mute">虛線是 50%：降到虛線以下（綠色）就會被核准。</p>';
+
+// 時間點合併
+{const lo=.5,hi=1,P=v=>pct(v,lo,hi);
+ $('pit').innerHTML=[['錯誤：合併資料庫裡「現在」的值',.937,.609],['正確：只拿當時已經知道的值',.698,.684]].map(([n,l,h])=>{const a=Math.min(l,h),b=Math.max(l,h);
+ return `<div class="row" style="--c:var(--green);grid-template-columns:minmax(0,1fr) 7.5em"><div class="lab" style="grid-column:1/-1">${n}</div><div class="bar"><span class="seg" style="left:${P(a)}%;width:${(P(b)-P(a)).toFixed(2)}%"></span><span class="dot h" style="left:${P(h)}%"></span><span class="dot l" style="left:${P(l)}%"></span></div><div class="val"><b>${l.toFixed(3)}</b> → ${h.toFixed(3)}</div></div>`}).join('')+
+ '<div class="axis" style="grid-template-columns:minmax(0,1fr) 7.5em"><div style="display:flex;justify-content:space-between"><span>0.5</span><span>0.75</span><span>1.0</span></div><div></div></div><p class="small mute" style="margin-top:6px">做錯的版本上線前看起來好很多（0.937），上線後掉到 0.609，比做對的版本還差。</p>';}
+
+// 時間表
+{const months=[1,2,3,4,5,6,7,8,9];
+ $('tl').innerHTML=`<div class="scroll"><table><thead><tr><th>客戶 A</th>${months.map(m=>`<th class="n">第 ${m} 月</th>`).join('')}</tr></thead><tbody>
+ <tr><td>遲繳次數</td>${[0,1,0,1,0,7,8,7,9].map(v=>`<td class="n">${v}</td>`).join('')}</tr>
+ <tr><td>發生什麼事</td>${months.map(m=>`<td class="n">${m===5?'違約':''}</td>`).join('')}</tr></tbody></table></div>
+ <p class="small" style="margin-top:8px">這筆資料的時間點是第 3 個月：正確做法只拿第 3 個月以前最新的值 <b>0</b>。直接合併「現在」的值，會拿到第 9 個月的 <b>9</b>，那是違約之後才有的。<span class="mute">這張表是示意，數字是假的。</span></p>`;}
+
+// 想一想
+const Q={
+qa1:[
+ ['用一句話說明什麼是資料洩漏，再舉兩個例子。','模型在練習時用到了「真正預測那一刻拿不到的資訊」，所以分數虛高。例子：(1) 先用全部資料挑欄位再考試，純隨機的資料也能考到 0.870，正確做法只有 0.490；(2) 把違約後才累積的「催收電話次數」當成欄位，分數從 0.776 變成 0.964。'],
+ ['同事做出一個分數 0.96 的違約預測模型，你的第一個反應應該是什麼？','先懷疑有沒有洩漏，不是先慶祝。檢查：有沒有某個欄位的影響遠遠大過其他欄位、切資料的方法對不對（時間順序、同一個人）、準備步驟是不是在切資料之前就做了、有沒有重複的資料同時出現在練習和考試。最後拿一份完全沒用過的資料再驗證一次。'],
+ ['「分行代碼」有幾千種，換成「該分行的平均違約率」時要注意什麼？','平均值不能含有自己的答案：每個人的平均只用其他人的資料來算（折外）。另外，人數很少的分行平均值很不穩，要讓它往整體平均靠一點。'],
+ ['資料庫裡有上百個欄位，怎麼判斷哪些可以拿來預測？','每一欄都確認三件事：(1) 這欄是什麼時候寫進資料庫的，要早於預測的時間點；(2) 上線時拿不拿得到、算法是不是一樣；(3) 業務上說得通。最後再看有沒有哪一欄的影響異常突出。']
+],
+qa2:[
+ ['有時間順序的資料，為什麼不能隨機挑考題？','考題的日期會夾在練習資料中間，模型抄前後幾天就好，分數會好得不真實（實驗中 0.999 對 −1.11）。要用前面的時間練習、後面的時間考試。'],
+ ['同一位病人有 10 筆紀錄，切資料時要注意什麼？','同一個人的紀錄只能放在同一邊。否則模型學會的是「認人」，不是規律：答案隨機的實驗中，隨機切是 0.985，分開切只有 0.539。'],
+ ['試了很多種設定，挑出考試分數最高的那個，為什麼上線後通常會變差？','同一份考卷考很多次，總會有幾次剛好運氣好，挑最高的就挑到運氣最好的（實驗中 0.900 掉到 0.854）。挑設定要用交叉驗證，期末考留到最後只看一次。'],
+ ['把所有步驟綁成一條 Pipeline 有什麼好處？','每次練習時，所有準備步驟都只用那次的練習資料，不可能偷看考題；上線時整條一起存、一起用，不會漏掉某個步驟。']
+],
+qa3:[
+ ['表格裡有很多空格時，除了補值，還可以做什麼？','如果「有沒有填」本身和結果有關，就另外加一欄記錄「這格有沒有填」。實驗中分數從 0.729 升到 0.780。前提是上線時也知道這格有沒有填。'],
+ ['為什麼加上「額度使用率」這類欄位，簡單模型進步很多，複雜模型幾乎沒變？','簡單模型只能把各欄位加權相加，自己算不出比例和最大值；複雜的樹模型可以自己從原始欄位湊出類似的規則。'],
+ ['算「過去 7 天平均銷量」時最容易犯什麼錯？','把當天也算進去。當天的銷量正是要預測的答案，預測當下還不知道。實驗中誤差只從 2.82 降到 2.53，看起來像有用的欄位，其實是洩漏。']
+],
+qb1:[
+ ['SHAP 的數字代表什麼？','這個欄位讓這個人的預測比一般人高（正）或低（負）多少。全部加上一般人的分數，剛好等於這個人的預測。'],
+ ['為什麼不能只看模型內建的「欄位重要性」排名？','不同算法的排名可能差很多（作弊欄位一種排第 1、一種排第 8）；只反映練習資料；內容很像的欄位會互相搶功勞。而且所有這類排名都不代表因果。'],
+ ['為什麼不能說「這個欄位讓違約機率增加 0.28」？','那是模型內部的風險分數，最後才換算成機率，而換算不是等比例的：同樣加 0.28，從不同起點出發，機率變化不一樣。']
+],
+qb2:[
+ ['怎麼向申請人解釋「為什麼被拒絕」？','找出把風險推高最多的前幾個欄位，翻成白話、做得到的理由，例如「最近一期延遲繳款 3 個月」，並告訴對方可以怎麼改善。不講分數，也不能出現法規禁止的因素。'],
+ ['SHAP 怎麼幫忙抓出模型的問題？','(1) 看有沒有不合理的欄位排在最前面，例如作弊欄位佔了 54.7%；(2) 看關係的方向符不符合常識；(3) 挑出模型猜錯的人，看是被哪個欄位誤導。'],
+ ['法規要求能解釋時，要選簡單模型，還是複雜模型加 SHAP？','看準確度差多少、法規多嚴格。簡單模型本身就好解釋；複雜模型通常比較準（這份資料 0.78 對 0.76），加上 SHAP 也能給每個人理由。差距不大、法規很嚴就選簡單的。']
+],
+qb3:[
+ ['模型說某個欄位很重要，代表改變它就能改變結果嗎？','不代表。模型學到的是「一起出現」，不是因果。催收電話在模型裡極重要，但打電話不會讓人違約。要知道「改了會怎樣」，需要做實驗或專門的因果分析。'],
+ ['只看「平均」的解釋圖有什麼風險？','會把反應相反的少數人蓋掉（額度提高後，有 10% 的人風險反而上升）；欄位彼此相關時，還會造出現實中不存在的人。'],
+ ['給申請人「怎麼做才會通過」的建議時，要注意什麼？','只能建議做得到的事：年齡、性別不能改，額度是銀行決定的，過去的紀錄也改不了，要翻成「接下來準時繳款」這類未來的行動。']
+],
+qc1:[
+ ['模型上線後，要三個月才知道客戶有沒有違約，這段期間怎麼知道模型還好不好？','看資料品質（空格比例、數值範圍）、進來的資料分布、模型輸出的分布（例如核准率）、比較早知道的替代指標。但「規則變了」這種漂移，只有等答案回來才看得出來。'],
+ ['為什麼不能用「統計上顯著」當警報標準？','資料量大時，連「每個人老 1 歲」這種沒影響的小差異都會顯著，警報響不停，大家就麻木了。要看差異有多大。'],
+ ['漂移警報響了，就要馬上重新訓練嗎？','不一定。先查是不是資料流程出錯，再確認模型表現是不是真的變差（客人變年輕那批，分數反而沒掉），最後才決定要不要重新訓練。']
+],
+qc2:[
+ ['合併好幾張表做訓練資料時，最需要注意什麼？','每一筆只能拿「那個時間點以前」最新的值。拿到之後才有的值，上線前分數會很好看（0.937），上線後掉到 0.609。'],
+ ['模型上線後表現比上線前差很多，可能是什麼原因？','(1) 訓練時用了未來的資料；(2) 訓練和上線用兩套不同的程式算欄位；(3) 資料有延遲，訓練時用了上線時還拿不到的值。也可能是世界真的變了（漂移）。'],
+ ['Feature store(特徵庫) 解決了什麼問題？','每個欄位只有一份算法，訓練和上線共用；保存歷史版本，自動做時間點正確的合併；上線時快速提供最新值；記錄每個值的時間，太舊的不用。']
+]};
+for(const id in Q){$(id).innerHTML='<h3>想一想（先自己回答，再點開看參考答案）</h3>'+Q[id].map(([q,a],i)=>`<details><summary>${i+1}. ${q}</summary><div>${a}</div></details>`).join('');}
+}
+</script>
+</body>
+</html>
